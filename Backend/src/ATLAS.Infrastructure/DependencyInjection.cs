@@ -17,10 +17,6 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddScoped<IDashboardQueryService, DashboardQueryService>();
-        services.AddScoped<IUserDirectoryService, UserDirectoryService>();
-        services.AddScoped<IOrganizationQueryService, OrganizationQueryService>();
-
         var connectionString =
             configuration.GetConnectionString("AtlasDatabase");
 
@@ -48,6 +44,10 @@ public static class DependencyInjection
             options.UseMySql(
                 connectionString,
                 new MariaDbServerVersion(serverVersion)));
+
+        services.AddScoped<IDashboardQueryService, DashboardQueryService>();
+        services.AddScoped<IUserDirectoryService, UserDirectoryService>();
+        services.AddScoped<IOrganizationQueryService, OrganizationQueryService>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>(

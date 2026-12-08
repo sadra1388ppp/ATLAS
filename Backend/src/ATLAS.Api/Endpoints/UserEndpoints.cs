@@ -1,6 +1,7 @@
 using ATLAS.Api.Contracts.Responses;
 using ATLAS.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api.Endpoints;
 
@@ -13,7 +14,7 @@ public static class UserEndpoints
                 "/api/v1/users",
                 async (
                     int? take,
-                    IDbContextFactory<AtlasDbContext> contextFactory,
+                    [FromServices] IDbContextFactory<AtlasDbContext> contextFactory,
                     CancellationToken cancellationToken) =>
                 {
                     var pageSize = Math.Clamp(take ?? 50, 1, 100);

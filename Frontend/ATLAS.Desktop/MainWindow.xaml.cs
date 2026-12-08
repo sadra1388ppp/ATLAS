@@ -20,6 +20,15 @@ public partial class MainWindow : Window
         Closed += (_, _) => _apiDataService.Dispose();
     }
 
+    private void ThemeChoice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: string theme } &&
+            DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.SelectedTheme = theme;
+        }
+    }
+
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainWindowViewModel viewModel)

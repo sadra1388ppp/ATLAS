@@ -6,8 +6,12 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddSerilog((_, loggerConfiguration) =>
+    loggerConfiguration.WriteTo.Console());
 
 builder.Services.AddInfrastructure(builder.Configuration);
 

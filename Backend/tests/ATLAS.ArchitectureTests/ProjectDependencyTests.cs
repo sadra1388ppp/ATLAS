@@ -8,28 +8,56 @@ public sealed class ProjectDependencyTests
     [Fact]
     public void Application_references_only_Domain()
     {
-        var references = ReadProjectReferences(
-            "Backend/src/ATLAS.Application/ATLAS.Application.csproj");
-
-        Assert.Equal(new[] { "..\\ATLAS.Domain\\ATLAS.Domain.csproj" }, references);
+        AssertProjectReferences(
+            "Backend/src/ATLAS.Application/ATLAS.Application.csproj",
+            "..\\ATLAS.Domain\\ATLAS.Domain.csproj");
     }
 
     [Fact]
     public void Domain_has_no_project_references()
     {
-        var references = ReadProjectReferences(
-            "Backend/src/ATLAS.Domain/ATLAS.Domain.csproj");
+        AssertProjectReferences("Backend/src/ATLAS.Domain/ATLAS.Domain.csproj");
+    }
 
-        Assert.Empty(references);
+    [Fact]
+    public void Infrastructure_references_only_inner_layers_and_Contracts()
+    {
+        AssertProjectReferences(
+            "Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj",
+            "..\\ATLAS.Application\\ATLAS.Application.csproj",
+            "..\\ATLAS.Domain\\ATLAS.Domain.csproj",
+            "..\\ATLAS.Contracts\\ATLAS.Contracts.csproj");
+    }
+
+    [Fact]
+    public void Api_references_only_Application_and_Infrastructure()
+    {
+        AssertProjectReferences(
+            "Backend/src/ATLAS.Api/ATLAS.Api.csproj",
+            "..\\ATLAS.Application\\ATLAS.Application.csproj",
+            "..\\ATLAS.Infrastructure\\ATLAS.Infrastructure.csproj");
+    }
+
+    [Fact]
+    public void Worker_references_only_Application_Infrastructure_and_Contracts()
+    {
+        AssertProjectReferences(
+            "Backend/src/ATLAS.Worker/ATLAS.Worker.csproj",
+            "..\\ATLAS.Application\\ATLAS.Application.csproj",
+            "..\\ATLAS.Infrastructure\\ATLAS.Infrastructure.csproj",
+            "..\\ATLAS.Contracts\\ATLAS.Contracts.csproj");
+    }
+
+    [Fact]
+    public void Contracts_has_no_project_references()
+    {
+        AssertProjectReferences("Backend/src/ATLAS.Contracts/ATLAS.Contracts.csproj");
     }
 
     [Fact]
     public void Desktop_has_no_backend_project_references()
     {
-        var references = ReadProjectReferences(
-            "Frontend/ATLAS.Desktop/ATLAS.Desktop.csproj");
-
-        Assert.Empty(references);
+        AssertProjectReferences("Frontend/ATLAS.Desktop/ATLAS.Desktop.csproj");
     }
 
     [Fact]
@@ -45,18 +73,22 @@ public sealed class ProjectDependencyTests
         Assert.DoesNotContain("ATLAS.Desktop", solutionText);
     }
 
-    private static string[] ReadProjectReferences(string relativePath)
+    private static void AssertProjectReferences(
+        string relativePath,
+        params string[] expectedReferences)
     {
         var projectPath = Path.Combine(FindRepositoryRoot(), relativePath);
         var document = XDocument.Load(projectPath);
 
-        return document
+        var actualReferences = document
             .Descendants()
             .Where(element => element.Name.LocalName == "ProjectReference")
             .Select(element => (string?)element.Attribute("Include"))
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Cast<string>()
             .ToArray();
+
+        Assert.Equal(expectedReferences, actualReferences);
     }
 
     private static string FindRepositoryRoot()

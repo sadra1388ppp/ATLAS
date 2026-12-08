@@ -1,11 +1,5 @@
-# Database Migrations
+This folder is not used for schema changes.
 
-EF Core migration files are generated here by Entity Framework tooling.
+ATLAS is Database-First. The authoritative, numbered SQL scripts are in `Backend/database/migrations/`.
 
-Do not create an empty initial migration. Add the first migration only after the first approved Domain entity and its persistence mapping exist.
-
-Before creating a migration, set the API database connection string in the environment and restore the local tool manifest:
-
-```powershell
-dotnet tool restore
-```
+Do not create EF Core migrations here. After applying a SQL change, regenerate the EF Core model with `Backend/database/scripts/scaffold-db.ps1`.

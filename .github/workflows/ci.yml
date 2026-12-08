@@ -39,3 +39,86 @@ jobs:
 
       - name: Build desktop
         run: dotnet build Frontend/ATLAS.Desktop.sln --configuration Release --no-restore
+
+  database-first-validation:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: atlas_ci_root
+          MARIADB_DATABASE: atlas
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes mariadb-client
+
+      - name: Apply the SQL schema
+        run: mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/001_initial_schema.sql
+
+      - name: Verify tables, relationships and seed data
+        run: |
+          TABLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='atlas' AND table_type='BASE TABLE'")
+          FOREIGN_KEY_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='atlas' AND constraint_type='FOREIGN KEY'")
+          ROLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM roles")
+          PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM permissions")
+          test "$TABLE_COUNT" -eq 15
+          test "$FOREIGN_KEY_COUNT" -ge 20
+          test "$ROLE_COUNT" -eq 3
+          test "$PERMISSION_COUNT" -eq 14
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Scaffold EF Core model from MariaDB
+        env:
+          ConnectionStrings__AtlasDatabase: Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=atlas_ci_root;
+        run: |
+          dotnet ef dbcontext scaffold "$ConnectionStrings__AtlasDatabase" "Microting.EntityFrameworkCore.MySql" \
+            --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj \
+            --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj \
+            --context AtlasDbContext \
+            --context-dir Database \
+            --output-dir Database/Entities \
+            --context-namespace ATLAS.Infrastructure.Database \
+            --namespace ATLAS.Infrastructure.Database.Entities \
+            --table users \
+            --table roles \
+            --table permissions \
+            --table user_roles \
+            --table role_permissions \
+            --table branches \
+            --table departments \
+            --table employees \
+            --table request_types \
+            --table requests \
+            --table request_history \
+            --table tasks \
+            --table notifications \
+            --table audit_logs \
+            --no-onconfiguring \
+            --force
+
+      - name: Restore backend
+        run: dotnet restore Backend/ATLAS.sln
+
+      - name: Build backend with scaffolded model
+        run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore

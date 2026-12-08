@@ -10,15 +10,15 @@ ATLAS uses a simple Database-First workflow.
 
 ## First setup
 
-1. Start MariaDB using the existing Docker Compose file.
-2. Open the atlas database in HeidiSQL.
-3. Run migrations/001_initial_schema.sql once.
-4. Set ConnectionStrings__AtlasDatabase in PowerShell.
+1. Make sure the MariaDB Windows service is running.
+2. In HeidiSQL, create the `atlas` database if it does not exist.
+3. Select `atlas` and run migrations/001_initial_schema.sql once.
+4. Set ConnectionStrings__AtlasDatabase in PowerShell using your local MariaDB credentials.
 5. From the repository root run:
 
-\`\`\`powershell
-.\\Backend\\database\\scripts\\scaffold-db.ps1
-\`\`\`
+```powershell
+.\Backend\database\scripts\scaffold-db.ps1
+```
 
 This generates the EF Core context and entity classes from MariaDB.
 

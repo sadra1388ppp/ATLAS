@@ -251,8 +251,6 @@
                                 <DataGridTemplateColumn Header="STATUS" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding IsActive, Converter={x:Static BooleanToVisibilityConverter}}"
-                                                       Visibility="Collapsed" />
                                             <Border CornerRadius="10" Padding="9,4" HorizontalAlignment="Left">
                                                 <Border.Style>
                                                     <Style TargetType="Border">

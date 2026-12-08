@@ -102,7 +102,7 @@ ATLAS/
 │   │   ├── ATLAS.Application/
 │   │   ├── ATLAS.Domain/
 │   │   ├── ATLAS.Infrastructure/
-│   │   │   ├── Database/
+│   │   │   ├── Database/ (generated EF Core model)
 │   │   │   ├── Health/
 │   │   │   └── DependencyInjection.cs
 │   │   ├── ATLAS.Worker/
@@ -228,17 +228,26 @@ The Desktop project must have zero ProjectReference entries to Backend projects.
 
 ## 8. Database and persistence
 
-- MariaDB is the primary persistent data store.
-- HeidiSQL is an optional administration tool only.
-- EF Core mappings, migrations and DbContext live in Infrastructure.
-- DbContext instances are scoped to an operation; long-lived shared contexts are prohibited.
+- MariaDB 11.4 is the primary database.
+- HeidiSQL is the administration tool; it is not the database engine.
+- The database is Database-First: SQL scripts are the schema source of truth.
+- SQL migrations live in Backend/database/migrations and are applied in order.
+- A simple schema_migrations table records which scripts have been applied.
+- EF Core 10 classes are generated from MariaDB by the scaffold-db.ps1 script.
+- Do not use EF Core migrations, EnsureCreated or EnsureDeleted.
+- The first version uses one organization per ATLAS installation, with branches and departments inside it.
+- Primary keys use auto-incrementing BIGINT values.
+- Relationships use foreign keys; common lookups have explicit indexes.
+- Tables use InnoDB and utf8mb4.
+- Timestamps are stored in UTC.
+- Users are deactivated rather than physically deleted when their history must be retained.
 - API and Worker are the only processes with database access.
 - Connection strings and passwords are supplied through environment variables or a secret store.
-- Migrations are created only after the first real domain model is agreed.
+- Every later schema change is a new numbered SQL script; applied scripts are never edited.
 
-### Provider compatibility decision
+### Provider compatibility
 
-The established Pomelo provider line currently documents EF Core 8 and 9 compatibility, not EF Core 10 compatibility. For the .NET 10 / EF Core 10 baseline, the initial scaffold uses the Microting.EntityFrameworkCore.MySql 10.0.x provider line. It is a separately maintained fork and must be validated with MariaDB integration tests before production use. Provider changes require an ADR and a migration/test review.
+ATLAS uses Microting.EntityFrameworkCore.MySql 10.0.14 with EF Core 10. The package targets .NET 10 and supports MySQL-compatible databases; its package metadata lists EF Core Relational 10.0.14 as a dependency. MariaDB 11.4 support and reverse-engineering are documented by the provider. ATLAS CI applies the SQL script to MariaDB, scaffolds the database model and compiles the Backend. Production readiness still requires real workload, backup-restore and operational testing. [NuGet package](https://www.nuget.org/packages/Microting.EntityFrameworkCore.MySql/10.0.14)
 
 ## 9. Messaging
 
@@ -293,7 +302,7 @@ The collector, Prometheus scrape configuration and Grafana provisioning are adde
 
 ## 14. Delivery sequence
 
-1. **Foundation:** repository conventions, separate solutions, project boundaries, database registration, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
+1. **Foundation:** repository conventions, separate solutions, project boundaries, SQL-first MariaDB schema, generated EF Core model, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
 2. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
 3. **Asynchronous processing:** RabbitMQ topology, Worker consumers, retry/dead-letter policies and outbox when needed.
 4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards, Docker Compose and deployment configuration.

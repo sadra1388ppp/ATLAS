@@ -1,3 +1,5 @@
+using System.Net.Http;
+
 namespace ATLAS.Desktop.Services;
 
 public sealed class ApiConnectionService : IApiConnectionService, IDisposable

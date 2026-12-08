@@ -22,9 +22,12 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool _isDashboardVisible = true;
     private bool _isUsersVisible;
     private bool _isBranchesVisible;
+    private bool _isSettingsVisible;
     private bool _isDashboardSelected = true;
     private bool _isUsersSelected;
     private bool _isBranchesSelected;
+    private bool _isSettingsSelected;
+    private string _selectedTheme = "Executive";
     private bool _hasActivity;
     private bool _hasBranches;
     private bool _hasUsers;
@@ -35,15 +38,19 @@ public sealed class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(ApiDataService apiDataService, Uri apiBaseAddress)
     {
         _apiDataService = apiDataService;
+        _selectedTheme = ThemeService.LoadThemeName();
+        ThemeService.Apply(_selectedTheme);
         ApiBaseAddress = apiBaseAddress.ToString();
         TodayLabel = DateTime.Now.ToString("dddd, dd MMMM yyyy");
 
         UserFilterOptions = ["All accounts", "Active only", "Inactive only"];
+        ThemeOptions = ThemeService.ThemeOptions;
 
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         ShowDashboardCommand = new AsyncRelayCommand(ShowDashboardAsync);
         ShowUsersCommand = new AsyncRelayCommand(ShowUsersAsync);
         ShowBranchesCommand = new AsyncRelayCommand(ShowBranchesAsync);
+        ShowSettingsCommand = new AsyncRelayCommand(ShowSettingsAsync);
         ApplyUserFiltersCommand = new AsyncRelayCommand(ApplyUserFiltersAsync);
         ClearUserFiltersCommand = new AsyncRelayCommand(ClearUserFiltersAsync);
         PreviousUserPageCommand = new AsyncRelayCommand(PreviousUserPageAsync);
@@ -53,11 +60,13 @@ public sealed class MainWindowViewModel : ObservableObject
     public string ApiBaseAddress { get; }
     public string TodayLabel { get; }
     public IReadOnlyList<string> UserFilterOptions { get; }
+    public IReadOnlyList<string> ThemeOptions { get; }
 
     public ICommand RefreshCommand { get; }
     public ICommand ShowDashboardCommand { get; }
     public ICommand ShowUsersCommand { get; }
     public ICommand ShowBranchesCommand { get; }
+    public ICommand ShowSettingsCommand { get; }
     public ICommand ApplyUserFiltersCommand { get; }
     public ICommand ClearUserFiltersCommand { get; }
     public ICommand PreviousUserPageCommand { get; }
@@ -161,6 +170,12 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _isBranchesVisible, value);
     }
 
+    public bool IsSettingsVisible
+    {
+        get => _isSettingsVisible;
+        private set => SetProperty(ref _isSettingsVisible, value);
+    }
+
     public bool IsDashboardSelected
     {
         get => _isDashboardSelected;
@@ -177,6 +192,27 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         get => _isBranchesSelected;
         private set => SetProperty(ref _isBranchesSelected, value);
+    }
+
+    public bool IsSettingsSelected
+    {
+        get => _isSettingsSelected;
+        private set => SetProperty(ref _isSettingsSelected, value);
+    }
+
+    public string SelectedTheme
+    {
+        get => _selectedTheme;
+        set
+        {
+            if (!ThemeService.IsSupported(value) || !SetProperty(ref _selectedTheme, value))
+            {
+                return;
+            }
+
+            ThemeService.Apply(value);
+            ThemeService.SaveThemeName(value);
+        }
     }
 
     public bool HasActivity
@@ -222,8 +258,17 @@ public sealed class MainWindowViewModel : ObservableObject
         await LoadBranchesAsync();
     }
 
+    private Task ShowSettingsAsync()
+    {
+        SetActivePage("Settings");
+        PageTitle = "Settings";
+        PageSubtitle = "Appearance";
+        return Task.CompletedTask;
+    }
+
     private Task RefreshAsync()
     {
+        if (IsSettingsVisible) return Task.CompletedTask;
         if (IsUsersVisible) return LoadUsersAsync();
         if (IsBranchesVisible) return LoadBranchesAsync();
         return LoadDashboardAsync();
@@ -262,10 +307,12 @@ public sealed class MainWindowViewModel : ObservableObject
         IsDashboardVisible = page == "Overview";
         IsUsersVisible = page == "Users";
         IsBranchesVisible = page == "Branches";
+        IsSettingsVisible = page == "Settings";
 
         IsDashboardSelected = IsDashboardVisible;
         IsUsersSelected = IsUsersVisible;
         IsBranchesSelected = IsBranchesVisible;
+        IsSettingsSelected = IsSettingsVisible;
     }
 
     private async Task LoadDashboardAsync()

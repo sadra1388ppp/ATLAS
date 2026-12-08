@@ -1,3 +1,5 @@
 namespace ATLAS.Domain;
 
-public sealed class DomainAssemblyMarker;
+public sealed class DomainAssemblyMarker
+{
+}

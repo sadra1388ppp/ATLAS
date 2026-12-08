@@ -13,6 +13,11 @@ try {
         throw "Could not restore the local .NET tools."
     }
 
+    dotnet restore ".\Backend\ATLAS.sln"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not restore the backend projects."
+    }
+
     $arguments = @(
         "dbcontext", "scaffold",
         $env:ConnectionStrings__AtlasDatabase,

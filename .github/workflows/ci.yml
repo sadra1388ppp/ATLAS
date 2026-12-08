@@ -88,6 +88,9 @@ jobs:
       - name: Restore .NET tools
         run: dotnet tool restore
 
+      - name: Restore backend projects
+        run: dotnet restore Backend/ATLAS.sln
+
       - name: Scaffold EF Core model from MariaDB
         env:
           ConnectionStrings__AtlasDatabase: Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=atlas_ci_root;
@@ -116,9 +119,6 @@ jobs:
             --table audit_logs \
             --no-onconfiguring \
             --force
-
-      - name: Restore backend
-        run: dotnet restore Backend/ATLAS.sln
 
       - name: Build backend with scaffolded model
         run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore

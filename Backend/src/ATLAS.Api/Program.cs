@@ -16,23 +16,43 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-var telemetry = builder.Services
-    .AddOpenTelemetry()
-    .ConfigureResource(resource => resource.AddService("ATLAS.Api"))
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation())
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation());
+Uri? telemetryEndpoint = null;
 
 if (Uri.TryCreate(
         builder.Configuration["Telemetry:OtlpEndpoint"],
         UriKind.Absolute,
-        out var telemetryEndpoint))
+        out var configuredTelemetryEndpoint))
 {
-    telemetry.UseOtlpExporter(options => options.Endpoint = telemetryEndpoint);
+    telemetryEndpoint = configuredTelemetryEndpoint;
 }
+
+builder.Services
+    .AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("ATLAS.Api"))
+    .WithTracing(tracing =>
+    {
+        tracing
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation();
+
+        if (telemetryEndpoint is not null)
+        {
+            tracing.AddOtlpExporter(options =>
+                options.Endpoint = telemetryEndpoint);
+        }
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation();
+
+        if (telemetryEndpoint is not null)
+        {
+            metrics.AddOtlpExporter(options =>
+                options.Endpoint = telemetryEndpoint);
+        }
+    });
 
 var app = builder.Build();
 

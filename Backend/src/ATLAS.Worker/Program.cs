@@ -15,19 +15,39 @@ builder.Services.AddSerilog((_, loggerConfiguration) =>
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-var telemetry = builder.Services
-    .AddOpenTelemetry()
-    .ConfigureResource(resource => resource.AddService("ATLAS.Worker"))
-    .WithTracing(tracing => tracing.AddHttpClientInstrumentation())
-    .WithMetrics(metrics => metrics.AddHttpClientInstrumentation());
+Uri? telemetryEndpoint = null;
 
 if (Uri.TryCreate(
         builder.Configuration["Telemetry:OtlpEndpoint"],
         UriKind.Absolute,
-        out var telemetryEndpoint))
+        out var configuredTelemetryEndpoint))
 {
-    telemetry.UseOtlpExporter(options => options.Endpoint = telemetryEndpoint);
+    telemetryEndpoint = configuredTelemetryEndpoint;
 }
+
+builder.Services
+    .AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("ATLAS.Worker"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddHttpClientInstrumentation();
+
+        if (telemetryEndpoint is not null)
+        {
+            tracing.AddOtlpExporter(options =>
+                options.Endpoint = telemetryEndpoint);
+        }
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics.AddHttpClientInstrumentation();
+
+        if (telemetryEndpoint is not null)
+        {
+            metrics.AddOtlpExporter(options =>
+                options.Endpoint = telemetryEndpoint);
+        }
+    });
 
 builder.Services.AddHostedService<Worker>();
 

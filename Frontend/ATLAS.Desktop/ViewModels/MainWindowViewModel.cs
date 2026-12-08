@@ -80,6 +80,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public long ActiveUsers { get; private set; }
     public long ActiveBranches { get; private set; }
     public long ActiveDepartments { get; private set; }
+    public long TotalBranchCount { get; private set; }
+    public long ActiveBranchCount { get; private set; }
+    public long InactiveBranchCount { get; private set; }
     public long OpenRequests { get; private set; }
     public long OpenTasks { get; private set; }
 
@@ -443,6 +446,14 @@ public sealed class MainWindowViewModel : ObservableObject
             }
 
             HasBranches = Branches.Count > 0;
+            TotalBranchCount = Branches.Count;
+            ActiveBranchCount = Branches.Count(branch => branch.IsActive);
+            InactiveBranchCount = TotalBranchCount - ActiveBranchCount;
+
+            OnPropertyChanged(nameof(TotalBranchCount));
+            OnPropertyChanged(nameof(ActiveBranchCount));
+            OnPropertyChanged(nameof(InactiveBranchCount));
+
             ApiIsConnected = true;
             ConnectionStatus = $"{Branches.Count:N0} branch(es) loaded";
         }

@@ -67,7 +67,7 @@
                     <TextBlock Text="WORKSPACE" FontSize="9" FontWeight="Bold"
                                Foreground="#788DA4" Margin="10,0,0,9" />
                     <ToggleButton Style="{StaticResource NavToggleStyle}"
-                                  IsChecked="{Binding IsDashboardSelected}"
+                                  IsChecked="{Binding IsDashboardSelected, Mode=OneWay}"
                                   Command="{Binding ShowDashboardCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="▦" Width="29" FontSize="16"
@@ -76,7 +76,7 @@
                         </StackPanel>
                     </ToggleButton>
                     <ToggleButton Style="{StaticResource NavToggleStyle}"
-                                  IsChecked="{Binding IsUsersSelected}"
+                                  IsChecked="{Binding IsUsersSelected, Mode=OneWay}"
                                   Command="{Binding ShowUsersCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="♙" Width="29" FontSize="18"
@@ -88,7 +88,7 @@
                     <TextBlock Text="ORGANIZATION" FontSize="9" FontWeight="Bold"
                                Foreground="#788DA4" Margin="10,26,0,9" />
                     <ToggleButton Style="{StaticResource NavToggleStyle}"
-                                  IsChecked="{Binding IsBranchesSelected}"
+                                  IsChecked="{Binding IsBranchesSelected, Mode=OneWay}"
                                   Command="{Binding ShowBranchesCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="⌂" Width="29" FontSize="18"

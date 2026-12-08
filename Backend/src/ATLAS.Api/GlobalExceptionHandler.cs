@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api;
 
@@ -18,19 +17,17 @@ public sealed class GlobalExceptionHandler(
             httpContext.Request.Path,
             httpContext.TraceIdentifier);
 
-        var problem = new ProblemDetails
+        var extensions = new Dictionary<string, object?>
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "An unexpected server error occurred.",
-            Detail = "The request could not be completed. Use the trace ID when contacting support."
+            ["traceId"] = httpContext.TraceIdentifier
         };
 
-        problem.Extensions["traceId"] = httpContext.TraceIdentifier;
-
-        httpContext.Response.StatusCode = problem.Status.Value;
-        await httpContext.Response.WriteAsJsonAsync(
-            problem,
-            cancellationToken);
+        await Results.Problem(
+            statusCode: StatusCodes.Status500InternalServerError,
+            title: "An unexpected server error occurred.",
+            detail: "The request could not be completed. Use the trace ID when contacting support.",
+            extensions: extensions)
+            .ExecuteAsync(httpContext);
 
         return true;
     }

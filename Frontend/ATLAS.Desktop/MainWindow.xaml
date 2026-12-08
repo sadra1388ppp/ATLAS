@@ -218,8 +218,8 @@
                         </Border>
                         <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MetricCardStyle}">
                             <StackPanel>
-                                <TextBlock Text="API STATUS" FontSize="10" FontWeight="Bold" Foreground="#8298B1" />
-                                <TextBlock Text="LIVE" FontSize="30" FontWeight="Bold" Foreground="#59C69A" Margin="0,15,0,2" />
+                                <TextBlock Text="API ENDPOINT" FontSize="10" FontWeight="Bold" Foreground="#8298B1" />
+                                <TextBlock Text="HTTP API" FontSize="28" FontWeight="Bold" Foreground="#7EB8F0" Margin="0,15,0,2" />
                                 <TextBlock Text="{Binding ApiBaseAddress}" FontSize="10" Foreground="#8298B1" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>

@@ -24,7 +24,7 @@ public static class DashboardEndpoints
                 "/recent-activity",
                 async (
                     int? take,
-                    IDashboardQueryService dashboard,
+                    [FromServices] IDashboardQueryService dashboard,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok(await dashboard.GetRecentActivityAsync(
                         take ?? 8,

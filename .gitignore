@@ -1,0 +1,19 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Test and build artifacts
+**/TestResults/
+artifacts/
+
+# NuGet and temporary files
+*.nupkg
+*.snupkg
+*.cache

@@ -1,6 +1,7 @@
 using ATLAS.Api.Contracts.Responses;
 using ATLAS.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api.Endpoints;
 
@@ -12,7 +13,7 @@ public static class DashboardEndpoints
         endpoints.MapGet(
                 "/api/v1/dashboard/summary",
                 async (
-                    IDbContextFactory<AtlasDbContext> contextFactory,
+                    [FromServices] IDbContextFactory<AtlasDbContext> contextFactory,
                     CancellationToken cancellationToken) =>
                 {
                     await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);

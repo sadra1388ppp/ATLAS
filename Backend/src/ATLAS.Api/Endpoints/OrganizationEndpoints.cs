@@ -1,4 +1,5 @@
 using ATLAS.Application.Organization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api.Endpoints;
 
@@ -13,7 +14,7 @@ public static class OrganizationEndpoints
         group.MapGet(
                 "/branches",
                 async (
-                    IOrganizationQueryService organization,
+                    [FromServices] IOrganizationQueryService organization,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok(await organization.GetBranchesAsync(cancellationToken)))
             .WithName("GetBranches")

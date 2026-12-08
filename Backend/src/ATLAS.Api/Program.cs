@@ -14,6 +14,15 @@ builder.Host.UseSerilog((_, loggerConfiguration) =>
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["traceId"] =
+            context.HttpContext.TraceIdentifier;
+    };
+});
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 Uri? telemetryEndpoint = null;
@@ -56,6 +65,7 @@ builder.Services
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
 
 if (app.Environment.IsDevelopment())
@@ -73,6 +83,7 @@ app.MapHealthChecks("/health/ready");
 app.MapSystemEndpoints();
 app.MapDashboardEndpoints();
 app.MapUserEndpoints();
+app.MapOrganizationEndpoints();
 
 app.Run();
 

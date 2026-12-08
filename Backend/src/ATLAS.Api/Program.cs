@@ -71,6 +71,8 @@ app.MapHealthChecks(
 app.MapHealthChecks("/health/ready");
 
 app.MapSystemEndpoints();
+app.MapDashboardEndpoints();
+app.MapUserEndpoints();
 
 app.Run();
 

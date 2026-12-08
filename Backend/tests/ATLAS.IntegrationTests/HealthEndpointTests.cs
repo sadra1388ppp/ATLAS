@@ -17,7 +17,9 @@ public sealed class HealthEndpointTests
     [Fact]
     public async Task Live_health_endpoint_returns_success()
     {
-        using var response = await _client.GetAsync("/health/live");
+        using var response = await _client.GetAsync(
+            "/health/live",
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

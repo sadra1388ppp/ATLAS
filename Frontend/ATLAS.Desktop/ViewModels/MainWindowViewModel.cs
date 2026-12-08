@@ -9,29 +9,62 @@ namespace ATLAS.Desktop.ViewModels;
 public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly ApiDataService _apiDataService;
-    private string _connectionStatus = "Waiting for API connection";
-    private string _pageTitle = "Overview";
-    private string _pageSubtitle = "Organization activity at a glance";
+
+    private string _connectionStatus = "Checking API connection";
+    private string _pageTitle = "Operations overview";
+    private string _pageSubtitle = "A live view of your organization";
+    private string _usersSearchText = string.Empty;
+    private string _selectedUserFilter = "All accounts";
+    private string _userResultsSummary = "No users loaded";
+    private string _pageLabel = "Page 1";
     private bool _isBusy;
+    private bool _apiIsConnected;
     private bool _isDashboardVisible = true;
     private bool _isUsersVisible;
+    private bool _isBranchesVisible;
+    private bool _isDashboardSelected = true;
+    private bool _isUsersSelected;
+    private bool _isBranchesSelected;
+    private bool _hasActivity;
+    private bool _hasBranches;
+    private int _currentUserPage = 1;
+    private int _totalUserPages = 1;
+    private long _totalFilteredUsers;
 
     public MainWindowViewModel(ApiDataService apiDataService, Uri apiBaseAddress)
     {
         _apiDataService = apiDataService;
         ApiBaseAddress = apiBaseAddress.ToString();
+        TodayLabel = DateTime.Now.ToString("dddd, dd MMMM yyyy");
+
+        UserFilterOptions = ["All accounts", "Active only", "Inactive only"];
 
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         ShowDashboardCommand = new AsyncRelayCommand(ShowDashboardAsync);
         ShowUsersCommand = new AsyncRelayCommand(ShowUsersAsync);
+        ShowBranchesCommand = new AsyncRelayCommand(ShowBranchesAsync);
+        ApplyUserFiltersCommand = new AsyncRelayCommand(ApplyUserFiltersAsync);
+        ClearUserFiltersCommand = new AsyncRelayCommand(ClearUserFiltersAsync);
+        PreviousUserPageCommand = new AsyncRelayCommand(PreviousUserPageAsync);
+        NextUserPageCommand = new AsyncRelayCommand(NextUserPageAsync);
     }
 
     public string ApiBaseAddress { get; }
+    public string TodayLabel { get; }
+    public IReadOnlyList<string> UserFilterOptions { get; }
+
     public ICommand RefreshCommand { get; }
     public ICommand ShowDashboardCommand { get; }
     public ICommand ShowUsersCommand { get; }
+    public ICommand ShowBranchesCommand { get; }
+    public ICommand ApplyUserFiltersCommand { get; }
+    public ICommand ClearUserFiltersCommand { get; }
+    public ICommand PreviousUserPageCommand { get; }
+    public ICommand NextUserPageCommand { get; }
 
+    public ObservableCollection<RecentActivityItem> RecentActivities { get; } = [];
     public ObservableCollection<UserListItem> Users { get; } = [];
+    public ObservableCollection<BranchItem> Branches { get; } = [];
 
     public long TotalUsers { get; private set; }
     public long ActiveUsers { get; private set; }
@@ -58,10 +91,55 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _pageSubtitle, value);
     }
 
+    public string UsersSearchText
+    {
+        get => _usersSearchText;
+        set => SetProperty(ref _usersSearchText, value);
+    }
+
+    public string SelectedUserFilter
+    {
+        get => _selectedUserFilter;
+        set => SetProperty(ref _selectedUserFilter, value);
+    }
+
+    public string UserResultsSummary
+    {
+        get => _userResultsSummary;
+        private set => SetProperty(ref _userResultsSummary, value);
+    }
+
+    public string PageLabel
+    {
+        get => _pageLabel;
+        private set => SetProperty(ref _pageLabel, value);
+    }
+
+    public int CurrentUserPage
+    {
+        get => _currentUserPage;
+        private set
+        {
+            if (SetProperty(ref _currentUserPage, value))
+            {
+                OnPropertyChanged(nameof(CanGoToPreviousPage));
+            }
+        }
+    }
+
+    public bool CanGoToPreviousPage => CurrentUserPage > 1;
+    public bool CanGoToNextPage => CurrentUserPage < _totalUserPages;
+
     public bool IsBusy
     {
         get => _isBusy;
         private set => SetProperty(ref _isBusy, value);
+    }
+
+    public bool ApiIsConnected
+    {
+        get => _apiIsConnected;
+        private set => SetProperty(ref _apiIsConnected, value);
     }
 
     public bool IsDashboardVisible
@@ -76,37 +154,127 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _isUsersVisible, value);
     }
 
+    public bool IsBranchesVisible
+    {
+        get => _isBranchesVisible;
+        private set => SetProperty(ref _isBranchesVisible, value);
+    }
+
+    public bool IsDashboardSelected
+    {
+        get => _isDashboardSelected;
+        private set => SetProperty(ref _isDashboardSelected, value);
+    }
+
+    public bool IsUsersSelected
+    {
+        get => _isUsersSelected;
+        private set => SetProperty(ref _isUsersSelected, value);
+    }
+
+    public bool IsBranchesSelected
+    {
+        get => _isBranchesSelected;
+        private set => SetProperty(ref _isBranchesSelected, value);
+    }
+
+    public bool HasActivity
+    {
+        get => _hasActivity;
+        private set => SetProperty(ref _hasActivity, value);
+    }
+
+    public bool HasBranches
+    {
+        get => _hasBranches;
+        private set => SetProperty(ref _hasBranches, value);
+    }
+
     private async Task ShowDashboardAsync()
     {
-        IsDashboardVisible = true;
-        IsUsersVisible = false;
-        PageTitle = "Overview";
-        PageSubtitle = "Organization activity at a glance";
+        SetActivePage("Overview");
+        PageTitle = "Operations overview";
+        PageSubtitle = "A live view of your organization";
         await LoadDashboardAsync();
     }
 
     private async Task ShowUsersAsync()
     {
-        IsDashboardVisible = false;
-        IsUsersVisible = true;
+        SetActivePage("Users");
         PageTitle = "User directory";
-        PageSubtitle = "Accounts registered in this ATLAS installation";
+        PageSubtitle = "Search and review accounts registered in ATLAS";
+        CurrentUserPage = 1;
         await LoadUsersAsync();
+    }
+
+    private async Task ShowBranchesAsync()
+    {
+        SetActivePage("Branches");
+        PageTitle = "Branch directory";
+        PageSubtitle = "Your organization's locations and departments";
+        await LoadBranchesAsync();
     }
 
     private Task RefreshAsync()
     {
-        return IsUsersVisible ? LoadUsersAsync() : LoadDashboardAsync();
+        if (IsUsersVisible) return LoadUsersAsync();
+        if (IsBranchesVisible) return LoadBranchesAsync();
+        return LoadDashboardAsync();
+    }
+
+    private async Task ApplyUserFiltersAsync()
+    {
+        CurrentUserPage = 1;
+        await LoadUsersAsync();
+    }
+
+    private async Task ClearUserFiltersAsync()
+    {
+        UsersSearchText = string.Empty;
+        SelectedUserFilter = "All accounts";
+        CurrentUserPage = 1;
+        await LoadUsersAsync();
+    }
+
+    private async Task PreviousUserPageAsync()
+    {
+        if (!CanGoToPreviousPage) return;
+        CurrentUserPage--;
+        await LoadUsersAsync();
+    }
+
+    private async Task NextUserPageAsync()
+    {
+        if (!CanGoToNextPage) return;
+        CurrentUserPage++;
+        await LoadUsersAsync();
+    }
+
+    private void SetActivePage(string page)
+    {
+        IsDashboardVisible = page == "Overview";
+        IsUsersVisible = page == "Users";
+        IsBranchesVisible = page == "Branches";
+
+        IsDashboardSelected = IsDashboardVisible;
+        IsUsersSelected = IsUsersVisible;
+        IsBranchesSelected = IsBranchesVisible;
     }
 
     private async Task LoadDashboardAsync()
     {
         IsBusy = true;
-        ConnectionStatus = "Refreshing live data...";
+        ConnectionStatus = "Refreshing workspace data";
 
         try
         {
-            var summary = await _apiDataService.GetDashboardSummaryAsync();
+            var summaryTask = _apiDataService.GetDashboardSummaryAsync();
+            var activityTask = _apiDataService.GetRecentActivityAsync();
+
+            await Task.WhenAll(summaryTask, activityTask);
+
+            var summary = await summaryTask;
+            var activities = await activityTask;
 
             TotalUsers = summary.TotalUsers;
             ActiveUsers = summary.ActiveUsers;
@@ -122,15 +290,26 @@ public sealed class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(OpenRequests));
             OnPropertyChanged(nameof(OpenTasks));
 
-            ConnectionStatus = "Connected to ATLAS API";
+            RecentActivities.Clear();
+            foreach (var activity in activities)
+            {
+                RecentActivities.Add(activity);
+            }
+
+            HasActivity = RecentActivities.Count > 0;
+            ApiIsConnected = true;
+            ConnectionStatus = "All systems operational";
         }
         catch (HttpRequestException)
         {
-            ConnectionStatus = "API unavailable · Start the backend and refresh";
+            ApiIsConnected = false;
+            ConnectionStatus = "API unavailable · Start the backend";
+            HasActivity = RecentActivities.Count > 0;
         }
         catch (Exception)
         {
-            ConnectionStatus = "Could not load dashboard data";
+            ApiIsConnected = false;
+            ConnectionStatus = "Workspace data could not be loaded";
         }
         finally
         {
@@ -141,27 +320,85 @@ public sealed class MainWindowViewModel : ObservableObject
     private async Task LoadUsersAsync()
     {
         IsBusy = true;
-        ConnectionStatus = "Loading user directory...";
+        ConnectionStatus = "Loading user directory";
 
         try
         {
-            var users = await _apiDataService.GetUsersAsync();
-            Users.Clear();
+            bool? isActive = SelectedUserFilter switch
+            {
+                "Active only" => true,
+                "Inactive only" => false,
+                _ => null
+            };
 
-            foreach (var user in users)
+            var result = await _apiDataService.GetUsersAsync(
+                CurrentUserPage,
+                25,
+                UsersSearchText,
+                isActive);
+
+            Users.Clear();
+            foreach (var user in result.Items)
             {
                 Users.Add(user);
             }
 
-            ConnectionStatus = $"Loaded {Users.Count} user accounts";
+            _totalFilteredUsers = result.TotalCount;
+            _totalUserPages = Math.Max(1, result.TotalPages);
+            PageLabel = $"Page {result.Page} of {_totalUserPages}";
+            UserResultsSummary = $"{_totalFilteredUsers:N0} account(s) found";
+            CurrentUserPage = result.Page;
+
+            OnPropertyChanged(nameof(CanGoToPreviousPage));
+            OnPropertyChanged(nameof(CanGoToNextPage));
+
+            ApiIsConnected = true;
+            ConnectionStatus = "User directory synchronized";
         }
         catch (HttpRequestException)
         {
-            ConnectionStatus = "API unavailable · Start the backend and refresh";
+            ApiIsConnected = false;
+            ConnectionStatus = "API unavailable · Start the backend";
+            UserResultsSummary = "Could not reach the API";
         }
         catch (Exception)
         {
-            ConnectionStatus = "Could not load user accounts";
+            ConnectionStatus = "User directory could not be loaded";
+            UserResultsSummary = "Unable to load accounts";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task LoadBranchesAsync()
+    {
+        IsBusy = true;
+        ConnectionStatus = "Loading organization structure";
+
+        try
+        {
+            var branches = await _apiDataService.GetBranchesAsync();
+
+            Branches.Clear();
+            foreach (var branch in branches)
+            {
+                Branches.Add(branch);
+            }
+
+            HasBranches = Branches.Count > 0;
+            ApiIsConnected = true;
+            ConnectionStatus = $"{Branches.Count:N0} branch(es) loaded";
+        }
+        catch (HttpRequestException)
+        {
+            ApiIsConnected = false;
+            ConnectionStatus = "API unavailable · Start the backend";
+        }
+        catch (Exception)
+        {
+            ConnectionStatus = "Organization data could not be loaded";
         }
         finally
         {

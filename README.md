@@ -12,6 +12,17 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 - HTTP/JSON and OpenAPI between Desktop and API
 - Serilog and OpenTelemetry foundations
 
+## Current application capabilities
+
+- Desktop workspace with overview, people directory and branch directory.
+- Dashboard counters for users, branches, departments, requests and tasks.
+- Recent activity from the audit history.
+- User directory with search, active-state filtering and server-side pagination.
+- Branch directory with active department counts.
+- Standardized API error responses with a trace identifier.
+
+The current people and organization endpoints are read-only. User creation, access changes and authentication will be implemented as a separate secured feature.
+
 ## Repository map
 
 | Path | Purpose |
@@ -20,6 +31,24 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 | Frontend/ | Independent WPF desktop solution |
 | Infrastructure/ | Future messaging and observability configuration |
 | docs/ | Architecture decisions and development guidance |
+
+## API surface
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health/live` | Process liveness |
+| GET | `/health/ready` | Dependency readiness, including MariaDB |
+| GET | `/api/v1/system/info` | Basic API information |
+| GET | `/api/v1/dashboard/summary` | Organization and workload counters |
+| GET | `/api/v1/dashboard/recent-activity?take=8` | Latest audit events |
+| GET | `/api/v1/users?page=1&pageSize=25` | Paged user directory |
+| GET | `/api/v1/organization/branches` | Branch directory |
+
+The user endpoint also accepts `search` and `isActive` query parameters. Page size is capped by the backend.
+
+Swagger UI is available in the Development environment at `/swagger`.
+
+**Security boundary:** the current development launch profile binds the API to loopback. The read endpoints do not yet have authentication or authorization. Do not expose the API to a network or production environment until the authentication and permission layer is implemented.
 
 ## Build
 
@@ -76,7 +105,7 @@ dotnet run --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
 dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
 ```
 
-The desktop client checks the API at http://127.0.0.1:5078/health/live. Override the address with the ATLAS_API_BASE_URL environment variable.
+The desktop client calls the API at http://127.0.0.1:5078. Override the address with the ATLAS_API_BASE_URL environment variable.
 
 ## Database rules
 

@@ -128,12 +128,17 @@ The solution file lives under `Backend/`; the WPF project is deliberately outsid
 The dependency direction is inward:
 
 ```text
-ATLAS.Api          ──> ATLAS.Application
-ATLAS.Worker       ──> ATLAS.Application
+ATLAS.Api            ──> ATLAS.Application
+ATLAS.Api            ──> ATLAS.Infrastructure (composition root only)
+ATLAS.Worker         ──> ATLAS.Application
+ATLAS.Worker         ──> ATLAS.Infrastructure (composition root only)
 ATLAS.Infrastructure ──> ATLAS.Application
 ATLAS.Infrastructure ──> ATLAS.Domain
-ATLAS.Application  ──> ATLAS.Domain
-ATLAS.Contracts    ──> (standalone backend contracts)
+ATLAS.Infrastructure ──> ATLAS.Contracts
+ATLAS.Application    ──> ATLAS.Domain
+ATLAS.Contracts      ──> (standalone backend contracts)
+
+Api and Worker may reference Infrastructure only to compose their processes and register technical adapters. Application and Domain must never depend on Infrastructure.
 ```
 
 Additional rules:

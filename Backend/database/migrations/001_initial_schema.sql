@@ -211,7 +211,7 @@ CREATE TABLE request_history (
         ON UPDATE RESTRICT ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE tasks (
+CREATE TABLE work_tasks (
     id BIGINT NOT NULL AUTO_INCREMENT,
     request_id BIGINT NULL,
     title VARCHAR(240) NOT NULL,
@@ -225,17 +225,17 @@ CREATE TABLE tasks (
     created_at_utc DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at_utc DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
-    KEY ix_tasks_assigned_status (assigned_to_user_id, status),
-    KEY ix_tasks_request (request_id),
-    KEY ix_tasks_due (status, due_at_utc),
-    CONSTRAINT chk_tasks_priority CHECK (priority BETWEEN 1 AND 5),
-    CONSTRAINT fk_tasks_request
+    KEY ix_work_tasks_assigned_status (assigned_to_user_id, status),
+    KEY ix_work_tasks_request (request_id),
+    KEY ix_work_tasks_due (status, due_at_utc),
+    CONSTRAINT chk_work_tasks_priority CHECK (priority BETWEEN 1 AND 5),
+    CONSTRAINT fk_work_tasks_request
         FOREIGN KEY (request_id) REFERENCES requests (id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
-    CONSTRAINT fk_tasks_creator
+    CONSTRAINT fk_work_tasks_creator
         FOREIGN KEY (created_by_user_id) REFERENCES users (id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
-    CONSTRAINT fk_tasks_assignee
+    CONSTRAINT fk_work_tasks_assignee
         FOREIGN KEY (assigned_to_user_id) REFERENCES users (id)
         ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

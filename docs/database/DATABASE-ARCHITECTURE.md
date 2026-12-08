@@ -8,7 +8,7 @@ This is the initial database design for ATLAS. It intentionally stays small and 
 
 One ATLAS installation manages one organization, with multiple branches and departments. Independent companies in one shared database (multi-tenancy) are not part of this first version.
 
-The first version contains these tables:
+The first version contains these tables (work_tasks stores ordinary work items):
 
 | Table | What it stores |
 |---|---|
@@ -23,7 +23,7 @@ The first version contains these tables:
 | request_types | Categories of operational requests |
 | requests | Requests, their owner, assignee, status and priority |
 | request_history | Status, assignment and other request changes |
-| tasks | Work items, optionally linked to a request |
+| work_tasks | Work items, optionally linked to a request |
 | notifications | Notifications belonging to a user |
 | audit_logs | A simple history of important system actions |
 

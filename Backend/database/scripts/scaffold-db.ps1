@@ -40,7 +40,7 @@ try {
         "--table", "request_types",
         "--table", "requests",
         "--table", "request_history",
-        "--table", "tasks",
+        "--table", "work_tasks",
         "--table", "notifications",
         "--table", "audit_logs",
         "--no-onconfiguring",

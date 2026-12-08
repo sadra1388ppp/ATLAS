@@ -486,7 +486,8 @@
                                 </StackPanel>
                             </Grid>
 
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Users}"
+                            <Grid Grid.Row="1">
+                                <DataGrid ItemsSource="{Binding Users}"
                                       AutoGenerateColumns="False"
                                       CanUserResizeRows="False"
                                       CanUserSortColumns="True"
@@ -499,7 +500,7 @@
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"
                                                                Foreground="{StaticResource TextPrimaryBrush}" />
-                                                    <TextBlock Text="{Binding Username, StringFormat=@{0}}"
+                                                    <TextBlock Text="{Binding Username, StringFormat='@{0}'}"
                                                                FontSize="9" Foreground="{StaticResource TextMutedBrush}"
                                                                Margin="0,3,0,0" />
                                                 </StackPanel>
@@ -545,6 +546,31 @@
                                                         Width="140" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="10"
+                                        Padding="25" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" MaxWidth="360">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasUsers}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="No matching accounts" FontSize="13"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock Text="Change the filters or clear your search to see other accounts."
+                                                   FontSize="10" TextWrapping="Wrap" TextAlignment="Center"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
                             <Grid Grid.Row="2" Margin="0,16,0,0">
                                 <TextBlock Text="{Binding UserResultsSummary}" FontSize="10"
@@ -587,7 +613,8 @@
                                            FontSize="10" Foreground="{StaticResource TextMutedBrush}"
                                            Margin="0,4,0,0" />
                             </StackPanel>
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Branches}"
+                            <Grid Grid.Row="1">
+                                <DataGrid ItemsSource="{Binding Branches}"
                                       AutoGenerateColumns="False"
                                       CanUserResizeRows="False"
                                       CanUserSortColumns="True"
@@ -634,6 +661,31 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                                <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="10"
+                                        Padding="25" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" MaxWidth="360">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasBranches}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="No branches configured" FontSize="13"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock Text="Branch records will appear here after they are added to the organization."
+                                                   FontSize="10" TextWrapping="Wrap" TextAlignment="Center"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
                         </Grid>
                     </Border>
                 </Grid>

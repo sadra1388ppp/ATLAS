@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microting.EntityFrameworkCore.MySql;
 using Microting.EntityFrameworkCore.MySql.Infrastructure;
 
 namespace ATLAS.Infrastructure;

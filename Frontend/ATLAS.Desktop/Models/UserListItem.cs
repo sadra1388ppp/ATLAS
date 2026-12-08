@@ -6,4 +6,10 @@ public sealed record UserListItem(
     string DisplayName,
     string? Email,
     bool IsActive,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc)
+{
+    public string Initial =>
+        string.IsNullOrWhiteSpace(DisplayName)
+            ? "?"
+            : DisplayName.Trim()[..1].ToUpperInvariant();
+}

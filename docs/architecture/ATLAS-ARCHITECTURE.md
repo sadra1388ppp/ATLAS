@@ -44,7 +44,7 @@ This file is the architecture source of truth. A change to a project boundary, d
 | Tracing and metrics instrumentation | OpenTelemetry |
 | Metrics collection and dashboards | Prometheus + Grafana in the observability phase |
 | Asynchronous messaging | RabbitMQ in the messaging phase |
-| Local infrastructure | Docker Compose |
+| Local development database | MariaDB Server on Windows |
 | Kafka | Deferred |
 
 .NET 10 is retained because it is an LTS release. A newer STS release is not an automatic reason to change the runtime baseline.
@@ -123,7 +123,6 @@ ATLAS/
 │       ├── App.xaml
 │       └── MainWindow.xaml
 ├── Infrastructure/
-│   ├── docker/
 │   ├── messaging/
 │   └── observability/
 ├── docs/
@@ -305,7 +304,7 @@ The collector, Prometheus scrape configuration and Grafana provisioning are adde
 1. **Foundation:** repository conventions, separate solutions, project boundaries, SQL-first MariaDB schema, generated EF Core model, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
 2. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
 3. **Asynchronous processing:** RabbitMQ topology, Worker consumers, retry/dead-letter policies and outbox when needed.
-4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards, Docker Compose and deployment configuration.
+4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards and deployment configuration.
 5. **Expansion:** further modules and integrations based on validated requirements.
 
 Do not mark a phase complete until its build and relevant automated tests have passed on the target environment.

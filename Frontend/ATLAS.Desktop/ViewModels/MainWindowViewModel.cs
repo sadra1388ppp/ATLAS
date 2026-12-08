@@ -27,6 +27,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool _isBranchesSelected;
     private bool _hasActivity;
     private bool _hasBranches;
+    private bool _hasUsers;
     private int _currentUserPage = 1;
     private int _totalUserPages = 1;
     private long _totalFilteredUsers;
@@ -190,6 +191,12 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _hasBranches, value);
     }
 
+    public bool HasUsers
+    {
+        get => _hasUsers;
+        private set => SetProperty(ref _hasUsers, value);
+    }
+
     private async Task ShowDashboardAsync()
     {
         SetActivePage("Overview");
@@ -343,6 +350,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 Users.Add(user);
             }
 
+            HasUsers = Users.Count > 0;
             _totalFilteredUsers = result.TotalCount;
             _totalUserPages = Math.Max(1, result.TotalPages);
             PageLabel = $"Page {result.Page} of {_totalUserPages}";

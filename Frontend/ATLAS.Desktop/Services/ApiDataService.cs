@@ -26,31 +26,72 @@ public sealed class ApiDataService : IDisposable
     public async Task<DashboardSummary> GetDashboardSummaryAsync(
         CancellationToken cancellationToken = default)
     {
-        using var response = await _httpClient.GetAsync(
+        return await GetRequiredAsync<DashboardSummary>(
             "api/v1/dashboard/summary",
             cancellationToken);
-
-        response.EnsureSuccessStatusCode();
-
-        return await response.Content.ReadFromJsonAsync<DashboardSummary>(
-                   JsonOptions,
-                   cancellationToken)
-               ?? throw new InvalidOperationException("The dashboard response was empty.");
     }
 
-    public async Task<IReadOnlyList<UserListItem>> GetUsersAsync(
+    public async Task<IReadOnlyList<RecentActivityItem>> GetRecentActivityAsync(
+        int take = 8,
         CancellationToken cancellationToken = default)
     {
+        return await GetRequiredAsync<List<RecentActivityItem>>(
+            $"api/v1/dashboard/recent-activity?take={Math.Clamp(take, 1, 25)}",
+            cancellationToken);
+    }
+
+    public async Task<UserPage> GetUsersAsync(
+        int page = 1,
+        int pageSize = 25,
+        string? search = null,
+        bool? isActive = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>
+        {
+            $"page={Math.Max(1, page)}",
+            $"pageSize={Math.Clamp(pageSize, 1, 100)}"
+        };
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+        }
+
+        if (isActive.HasValue)
+        {
+            query.Add($"isActive={isActive.Value.ToString().ToLowerInvariant()}");
+        }
+
+        return await GetRequiredAsync<UserPage>(
+            $"api/v1/users?{string.Join("&", query)}",
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BranchItem>> GetBranchesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await GetRequiredAsync<List<BranchItem>>(
+            "api/v1/organization/branches",
+            cancellationToken);
+    }
+
+    private async Task<T> GetRequiredAsync<T>(
+        string relativeUri,
+        CancellationToken cancellationToken)
+    {
         using var response = await _httpClient.GetAsync(
-            "api/v1/users?take=100",
+            relativeUri,
+            HttpCompletionOption.ResponseHeadersRead,
             cancellationToken);
 
         response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadFromJsonAsync<List<UserListItem>>(
+        return await response.Content.ReadFromJsonAsync<T>(
                    JsonOptions,
                    cancellationToken)
-               ?? [];
+               ?? throw new InvalidOperationException(
+                   $"The API returned an empty response for '{relativeUri}'.");
     }
 
     public void Dispose()

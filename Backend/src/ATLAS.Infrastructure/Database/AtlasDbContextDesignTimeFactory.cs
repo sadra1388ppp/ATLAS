@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microting.EntityFrameworkCore.MySql;
 using Microting.EntityFrameworkCore.MySql.Infrastructure;
 
 namespace ATLAS.Infrastructure.Database;

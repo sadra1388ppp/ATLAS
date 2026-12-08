@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ATLAS.Desktop</RootNamespace>
+    <AssemblyName>ATLAS.Desktop</AssemblyName>
+  </PropertyGroup>
+</Project>

@@ -1,11 +1,20 @@
-using Microsoft.Extensions.Hosting;
-
 namespace ATLAS.Worker;
 
-internal sealed class Worker : BackgroundService
+public sealed class Worker(
+    ILogger<Worker> logger) : BackgroundService
 {
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(
+        CancellationToken stoppingToken)
     {
-        return Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+        logger.LogInformation("ATLAS Worker host started.");
+
+        try
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            logger.LogInformation("ATLAS Worker host is stopping.");
+        }
     }
 }

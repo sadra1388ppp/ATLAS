@@ -1,0 +1,25 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: atlas-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: atlas
+      MARIADB_USER: atlas_app
+      MARIADB_PASSWORD: ${ATLAS_DB_PASSWORD:?Copy .env.example to .env and set ATLAS_DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${ATLAS_DB_ROOT_PASSWORD:?Copy .env.example to .env and set ATLAS_DB_ROOT_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - atlas_mariadb_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  atlas_mariadb_data:

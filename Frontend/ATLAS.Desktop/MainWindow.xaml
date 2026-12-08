@@ -1,0 +1,93 @@
+<Window x:Class="ATLAS.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ATLAS"
+        Width="1100"
+        Height="720"
+        MinWidth="900"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackgroundBrush}">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,24">
+            <StackPanel>
+                <TextBlock Text="ATLAS"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource PrimaryTextBrush}" />
+                <TextBlock Text="Enterprise Operations Platform"
+                           Margin="0,4,0,0"
+                           FontSize="13"
+                           Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
+            <Border DockPanel.Dock="Right"
+                    Padding="14,8"
+                    CornerRadius="8"
+                    Background="{StaticResource SurfaceBrush}"
+                    VerticalAlignment="Center">
+                <TextBlock Text="DESKTOP CLIENT"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}" />
+            </Border>
+        </DockPanel>
+
+        <Border Grid.Row="1"
+                Padding="30"
+                CornerRadius="14"
+                Background="{StaticResource SurfaceBrush}">
+            <StackPanel MaxWidth="620"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center">
+                <TextBlock Text="Backend connection"
+                           FontSize="24"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource PrimaryTextBrush}" />
+                <TextBlock Text="The desktop client communicates with ATLAS through its HTTP API. It does not access backend assemblies or the database."
+                           Margin="0,12,0,24"
+                           TextWrapping="Wrap"
+                           FontSize="14"
+                           Foreground="{StaticResource SecondaryTextBrush}" />
+
+                <TextBlock Text="API address"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource SecondaryTextBrush}" />
+                <TextBlock Text="{Binding ApiBaseAddress}"
+                           Margin="0,6,0,20"
+                           FontSize="14"
+                           Foreground="{StaticResource PrimaryTextBrush}" />
+
+                <Button Content="Check API connection"
+                        Command="{Binding CheckConnectionCommand}"
+                        HorizontalAlignment="Left"
+                        Padding="18,10"
+                        MinWidth="190"
+                        Background="{StaticResource AccentBrush}"
+                        Foreground="White"
+                        BorderThickness="0" />
+
+                <ProgressBar Height="4"
+                             Margin="0,18,0,12"
+                             IsIndeterminate="{Binding IsChecking}"
+                             Visibility="{Binding IsChecking, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                <TextBlock Text="{Binding ConnectionStatus}"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource PrimaryTextBrush}" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Grid.Row="2"
+                   Margin="0,18,0,0"
+                   Text="ATLAS · Independent Desktop Client"
+                   FontSize="11"
+                   Foreground="{StaticResource SecondaryTextBrush}" />
+    </Grid>
+</Window>

@@ -2,18 +2,37 @@
 **/bin/
 **/obj/
 
-# Visual Studio
+# Visual Studio and IDE state
 .vs/
+.idea/
+.vscode/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
 
-# Test and build artifacts
+# Test, coverage and publish output
 **/TestResults/
+**/coverage/
 artifacts/
+publish/
 
-# NuGet and temporary files
+# Local secrets and environment files
+**/.env
+**/.env.*
+!**/.env.example
+**/secrets.json
+**/appsettings.*.local.json
+
+# Logs and temporary files
+*.log
+*.tmp
+*.cache
+
+# NuGet packages
 *.nupkg
 *.snupkg
-*.cache
+
+# Operating system files
+.DS_Store
+Thumbs.db

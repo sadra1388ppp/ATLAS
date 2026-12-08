@@ -1,50 +1,92 @@
 # ATLAS — Architecture Baseline
 
 **Product:** ATLAS  
-**Type:** Enterprise Operations Platform  
-**Architecture status:** Initial architectural baseline  
-**Runtime baseline:** .NET 10 / C#  
-**Repository:** `sadra1388ppp/ATLAS`
+**System type:** Enterprise Operations Platform  
+**Architecture style:** Modular Monolith backend + independent desktop client  
+**Runtime:** .NET 10 LTS / C# 14  
+**Architecture status:** Foundation baseline
 
-This document is the architectural source of truth for the initial implementation. Changes to these boundaries should be deliberate and documented.
+This file is the architecture source of truth. A change to a project boundary, data owner, runtime process or integration protocol must be reflected here or in a linked Architecture Decision Record (ADR).
 
-## 1. Architectural decisions
+## 1. Goals and non-goals
+
+### Goals
+
+- Keep business rules independent from UI, database and transport frameworks.
+- Keep Desktop and Backend independently buildable and deployable.
+- Keep project and file names explicit, predictable and feature-oriented.
+- Establish a reliable foundation for persistence, health checks, diagnostics and testing.
+- Add business modules only after their requirements and ownership boundaries are understood.
+
+### Non-goals for the foundation
+
+- Do not invent business modules or database tables before requirements exist.
+- Do not split the backend into microservices prematurely.
+- Do not add Kafka without an evidenced streaming, replay, retention or throughput requirement.
+- Do not let the desktop application access backend assemblies, databases or message brokers.
+
+## 2. Technology decisions
 
 | Concern | Decision |
 |---|---|
-| Overall backend style | Modular Monolith |
-| API | ASP.NET Core Web API |
-| Background processing | Separate .NET Worker Service |
-| Desktop client | Independent WPF application using MVVM |
-| Client/server communication | HTTP REST, JSON, documented with OpenAPI |
+| Backend runtime | .NET 10 LTS |
+| Backend style | Modular Monolith |
+| HTTP host | ASP.NET Core Minimal API initially |
+| Background host | Independent .NET Worker Service |
+| Desktop | Independent WPF application using MVVM |
+| Client/server protocol | HTTP REST + JSON |
+| API contract documentation | OpenAPI / Swagger |
 | Database | MariaDB |
-| Data access | Entity Framework Core |
-| Database administration | HeidiSQL (administration client; not the database engine) |
-| Messaging | RabbitMQ |
-| Logging | Serilog |
-| Telemetry | OpenTelemetry |
-| Metrics | Prometheus |
-| Dashboards | Grafana |
+| Data access | Entity Framework Core 10 |
+| MariaDB EF provider | Microting.EntityFrameworkCore.MySql 10.x |
+| Database administration | HeidiSQL; it is not the database engine |
+| Structured logging | Serilog |
+| Tracing and metrics instrumentation | OpenTelemetry |
+| Metrics collection and dashboards | Prometheus + Grafana in the observability phase |
+| Asynchronous messaging | RabbitMQ in the messaging phase |
 | Local infrastructure | Docker Compose |
-| API documentation | OpenAPI / Swagger |
-| Kafka | Deferred; not part of the initial implementation |
+| Kafka | Deferred |
 
-## 2. System context
+.NET 10 is retained because it is an LTS release. A newer STS release is not an automatic reason to change the runtime baseline.
 
-ATLAS is organized into independently deployable runtime processes with strict ownership boundaries:
+## 3. Runtime topology
 
-- **ATLAS Desktop** is the user-facing WPF application. It communicates with the backend only through the published HTTP API.
-- **ATLAS API** is the entry point for client requests. It authenticates and authorizes requests, validates input, invokes application use cases, and returns API contracts.
-- **Application** coordinates use cases and transactions. It does not contain UI concerns or infrastructure implementations.
-- **Domain** contains enterprise rules, entities, value objects, domain services, and domain events. It must not depend on outer layers or frameworks.
-- **Infrastructure** implements persistence, messaging integrations, external services, and other technical adapters.
-- **ATLAS Worker** runs background and scheduled work and consumes messages from RabbitMQ. It uses the same Application/Domain capabilities through dependency injection; it is not a second API and does not own a separate business-rule implementation.
-- **MariaDB** is the system's primary relational data store. EF Core is the data-access technology. HeidiSQL is only an optional administration tool.
-- **RabbitMQ** transports asynchronous messages between backend processes and integrations. The desktop client never connects to it.
+```text
++---------------------------+
+| ATLAS Desktop (WPF)       |
+| MVVM + typed HTTP client  |
++-------------+-------------+
+              |
+              | HTTP / JSON only
+              | OpenAPI documents the public contract
+              v
++---------------------------+
+| ATLAS API                 |
+| Authentication boundary  |
+| Validation / HTTP routes  |
++-------------+-------------+
+              |
+              v
++---------------------------+
+| Application               |
+| Use cases / orchestration |
++-------------+-------------+
+              |
+              v
++---------------------------+
+| Domain                    |
+| Business rules / model    |
++---------------------------+
 
-## 3. Repository layout
+ATLAS API ----> Infrastructure ----> MariaDB
+ATLAS Worker -> Infrastructure ----> MariaDB
+ATLAS Worker -> RabbitMQ (messaging phase)
+ATLAS API / Worker -> OTLP Collector (observability phase)
+```
 
-The intended solution layout is:
+Desktop never connects directly to MariaDB, RabbitMQ, Prometheus or Grafana. The HTTP API is the only supported application communication boundary between Desktop and Backend.
+
+## 4. Repository layout
 
 ```text
 ATLAS/
@@ -52,178 +94,209 @@ ATLAS/
 │   ├── ATLAS.sln
 │   ├── src/
 │   │   ├── ATLAS.Api/
+│   │   │   ├── Endpoints/
+│   │   │   ├── Contracts/
+│   │   │   ├── Properties/
+│   │   │   ├── Program.cs
+│   │   │   └── appsettings.json
 │   │   ├── ATLAS.Application/
 │   │   ├── ATLAS.Domain/
 │   │   ├── ATLAS.Infrastructure/
+│   │   │   ├── Database/
+│   │   │   ├── Health/
+│   │   │   └── DependencyInjection.cs
 │   │   ├── ATLAS.Worker/
 │   │   └── ATLAS.Contracts/
 │   └── tests/
 │       ├── ATLAS.UnitTests/
 │       ├── ATLAS.IntegrationTests/
 │       └── ATLAS.ArchitectureTests/
-│
 ├── Frontend/
+│   ├── ATLAS.Desktop.sln
 │   └── ATLAS.Desktop/
-│       ├── Views/
-│       ├── ViewModels/
+│       ├── Configuration/
 │       ├── Models/
 │       ├── Services/
-│       ├── ApiClient/
-│       ├── Navigation/
+│       ├── ViewModels/
+│       ├── Views/
 │       ├── Resources/
-│       └── Converters/
-│
+│       ├── App.xaml
+│       └── MainWindow.xaml
 ├── Infrastructure/
 │   ├── docker/
-│   ├── observability/
-│   └── messaging/
-│
+│   ├── messaging/
+│   └── observability/
 ├── docs/
-│   └── architecture/
-│
+│   ├── architecture/
+│   └── development/
+├── .github/workflows/
+├── .config/
+├── Directory.Build.props
+├── Directory.Packages.props
 ├── .editorconfig
+├── .gitattributes
 ├── .gitignore
 └── README.md
 ```
 
-The solution file lives under `Backend/`; the WPF project is deliberately outside the backend solution and is built independently. This keeps the desktop application independent of backend assemblies.
+The backend and desktop each have their own solution. This is intentional and prevents a convenience reference from coupling the two applications.
 
-## 4. Backend project responsibilities
-
-### ATLAS.Api
-- HTTP endpoints, API versioning, request/response pipeline, authentication and authorization configuration.
-- Dependency-injection composition root for the API process.
-- OpenAPI/Swagger documentation and centralized exception handling.
-- No domain rules and no direct UI dependencies.
-
-### ATLAS.Application
-- Use cases, commands/queries, application services, validation, and transaction orchestration.
-- Coordinates Domain behavior through explicit interfaces.
-- Defines ports/interfaces required by application use cases.
-- Must not depend on Api, Worker, WPF, or concrete Infrastructure implementations.
+## 5. Backend project responsibilities
 
 ### ATLAS.Domain
-- Enterprise entities, aggregates, value objects, domain services, domain events, and invariants.
-- Framework-independent business rules.
-- Must not reference EF Core, MariaDB providers, RabbitMQ, WPF, or ASP.NET Core.
+
+Owns entities, aggregates, value objects, domain services, domain events and invariants after business capabilities have been specified.
+
+Rules:
+- No project reference to another ATLAS project.
+- No dependency on EF Core, MariaDB, RabbitMQ, ASP.NET Core, WPF or infrastructure libraries.
+- No HTTP DTOs or persistence models.
+
+### ATLAS.Application
+
+Owns use cases, orchestration, validation policies and interfaces (ports) required by application workflows.
+
+Rules:
+- May reference Domain only.
+- Must not reference Infrastructure, API, Worker, Contracts or Desktop.
+- Must not contain database-provider or transport-specific code.
 
 ### ATLAS.Infrastructure
-- EF Core DbContext and configurations, MariaDB provider, migrations, repositories where justified, and external adapters.
-- RabbitMQ publisher/consumer adapters and integrations.
-- Implements interfaces defined by inner layers.
-- Must not become a place for application use cases or domain rules.
+
+Implements technical adapters such as EF Core persistence, MariaDB access, message transport and external integrations.
+
+Rules:
+- May reference Application, Domain and backend-owned Contracts.
+- Implements abstractions owned by inner layers.
+- Does not own use cases or business rules.
+- Database connection configuration comes from environment-specific configuration, not committed secrets.
+
+### ATLAS.Api
+
+Owns HTTP endpoints, HTTP request/response DTOs, authentication middleware, API validation boundary, Swagger and HTTP exception handling.
+
+Rules:
+- May reference Application and Infrastructure only for host composition and registration.
+- Does not reference Worker or Desktop.
+- Does not expose Domain entities as public API contracts.
 
 ### ATLAS.Worker
-- Independent host process for scheduled tasks, message consumers, retries, and long-running background jobs.
-- Reuses Application and Infrastructure; does not duplicate business logic.
-- Has its own dependency-injection composition root and health/telemetry configuration.
+
+Owns scheduled/background execution and message-consumer hosting.
+
+Rules:
+- Is an independent process with its own entry point.
+- May reference Application, Infrastructure and backend Contracts.
+- Must not reference API or Desktop.
+- Reuses Application use cases rather than duplicating business behavior.
 
 ### ATLAS.Contracts
-- Backend-owned integration and messaging contracts shared between backend processes.
-- Contains stable message/event DTOs and integration schemas only.
-- It is **not** referenced by the WPF project. Public HTTP request/response schemas are exposed through OpenAPI and consumed by the desktop API client.
 
-## 5. Dependency rules
+Owns stable backend-to-backend integration message contracts only.
 
-The dependency direction is inward:
+Rules:
+- Does not reference other ATLAS projects.
+- Does not contain public HTTP DTOs.
+- Is never referenced by Desktop.
+- Message contracts are versioned deliberately.
 
-```text
-ATLAS.Api            ──> ATLAS.Application
-ATLAS.Api            ──> ATLAS.Infrastructure (composition root only)
-ATLAS.Worker         ──> ATLAS.Application
-ATLAS.Worker         ──> ATLAS.Infrastructure (composition root only)
-ATLAS.Infrastructure ──> ATLAS.Application
-ATLAS.Infrastructure ──> ATLAS.Domain
-ATLAS.Infrastructure ──> ATLAS.Contracts
-ATLAS.Application    ──> ATLAS.Domain
-ATLAS.Contracts      ──> (standalone backend contracts)
+## 6. Dependency matrix
 
-Api and Worker may reference Infrastructure only to compose their processes and register technical adapters. Application and Domain must never depend on Infrastructure.
-```
+| Project | Allowed ATLAS project references |
+|---|---|
+| Domain | None |
+| Application | Domain |
+| Infrastructure | Application, Domain, Contracts |
+| API | Application, Infrastructure |
+| Worker | Application, Infrastructure, Contracts |
+| Contracts | None |
+| Desktop | None |
 
-Additional rules:
+API and Worker can reference Infrastructure only at their composition roots to register concrete adapters. Application and Domain must never depend on Infrastructure.
 
-1. Domain has no project dependency on other ATLAS projects.
-2. Application depends on Domain, never on Infrastructure.
-3. Infrastructure implements abstractions owned by inner layers.
-4. Api and Worker are separate hosts; neither references the other.
-5. Frontend has no project reference to any Backend project.
-6. Frontend communicates with Api using HTTP/JSON only.
-7. No project may bypass these rules for convenience.
+## 7. Desktop boundary
 
-## 6. Frontend boundary
+Desktop is an independent WPF application and uses MVVM.
 
-The WPF client uses MVVM:
+- Views contain XAML presentation.
+- ViewModels coordinate presentation state and user actions.
+- Services contain client-side concerns.
+- ApiClient/HTTP services call documented HTTP endpoints.
+- Models are desktop-owned presentation/API models, not Domain entities.
 
-- **Views:** XAML presentation only.
-- **ViewModels:** presentation state and user interaction orchestration.
-- **ApiClient:** typed HTTP communication with the backend.
-- **Services:** client-side concerns such as session handling and navigation.
-- **Models:** client-facing presentation models; not backend Domain entities.
-- **Resources / Converters:** visual resources and presentation conversion.
+The Desktop project must have zero ProjectReference entries to Backend projects. No backend DLL is copied to or loaded by Desktop. JSON payloads are mapped into desktop-owned types.
 
-The desktop client must not:
-- Connect directly to MariaDB.
-- Reference backend project assemblies or ATLAS.Contracts.
-- Publish or consume RabbitMQ messages.
-- Contain authoritative enterprise business rules.
+## 8. Database and persistence
 
-The backend remains the source of truth for authorization, validation, and business decisions.
+- MariaDB is the primary persistent data store.
+- HeidiSQL is an optional administration tool only.
+- EF Core mappings, migrations and DbContext live in Infrastructure.
+- DbContext instances are scoped to an operation; long-lived shared contexts are prohibited.
+- API and Worker are the only processes with database access.
+- Connection strings and passwords are supplied through environment variables or a secret store.
+- Migrations are created only after the first real domain model is agreed.
 
-## 7. Data and messaging
+### Provider compatibility decision
 
-### MariaDB and EF Core
-- MariaDB is the primary persistent store.
-- EF Core mappings, migrations, and provider configuration belong to Infrastructure.
-- Database schema changes are versioned through migrations.
-- DbContext lifetime is scoped to the relevant operation; long-lived shared DbContext instances are prohibited.
-- Database access is performed by backend processes only.
+The established Pomelo provider line currently documents EF Core 8 and 9 compatibility, not EF Core 10 compatibility. For the .NET 10 / EF Core 10 baseline, the initial scaffold uses the Microting.EntityFrameworkCore.MySql 10.0.x provider line. It is a separately maintained fork and must be validated with MariaDB integration tests before production use. Provider changes require an ADR and a migration/test review.
 
-### RabbitMQ
-- Use asynchronous messaging for work that should not block an HTTP request, background processing, and decoupled backend integrations.
-- Define message contracts explicitly in ATLAS.Contracts.
-- Consumers must be designed for retries and duplicate delivery; handlers should be idempotent where applicable.
-- Delivery guarantees, dead-letter handling, and an Outbox strategy will be specified before critical workflows rely on them.
-- RabbitMQ is not a replacement for MariaDB and is not exposed to the desktop client.
+## 9. Messaging
 
-## 8. Observability and operations
+RabbitMQ is planned for asynchronous work and backend-to-backend messaging. It is not part of the first database/API bootstrap.
 
-- **Serilog:** structured application logs, with correlation identifiers where available.
-- **OpenTelemetry:** traces, metrics, and instrumentation across API and Worker.
-- **Prometheus:** metrics collection.
-- **Grafana:** operational dashboards and visualization.
-- **Health checks:** expose process and dependency health for API and Worker.
-- **Docker Compose:** local development infrastructure for dependencies such as MariaDB, RabbitMQ, and the observability stack.
+Before critical consumers are introduced, define:
+- Exchange, queue, routing-key and message-version conventions.
+- Retry and dead-letter policies.
+- Idempotency and duplicate-delivery handling.
+- Transactional outbox requirements.
+- Consumer observability and operational ownership.
 
-Secrets and environment-specific configuration must not be committed to the repository.
+Kafka remains deferred.
 
-## 9. Modular Monolith boundaries
+## 10. Observability
 
-The backend is one deployable modular application at the business-domain level, not a collection of premature microservices. Business capabilities will be divided into bounded modules as the requirements are defined.
+- Serilog provides structured application logs.
+- OpenTelemetry instruments traces and metrics.
+- OTLP is the export boundary for telemetry.
+- Prometheus scrapes metrics exposed by the telemetry pipeline.
+- Grafana hosts operational dashboards.
+- Health endpoints distinguish process liveness from dependency readiness.
 
-Each module should own its application behavior and domain model. Cross-module communication should use explicit application interfaces or domain/integration events rather than reaching into another module's internal tables or implementation.
+The collector, Prometheus scrape configuration and Grafana provisioning are added as an explicit observability deployment increment.
 
-The initial domain-module catalogue will be documented before implementing those modules. Module names and boundaries must come from actual ATLAS requirements rather than being guessed in the repository bootstrap.
+## 11. API conventions
 
-## 10. Testing strategy
+- Version public routes from the beginning (initial route prefix: `/api/v1`).
+- Use explicit request and response DTOs owned by the API.
+- Use Problem Details for API errors.
+- Keep endpoint handlers thin; application use cases own workflow orchestration.
+- Do not leak database exceptions, SQL or secrets in HTTP responses.
+- Keep OpenAPI generated from the public endpoint contract.
 
-- **Unit tests:** Domain rules and Application use cases.
-- **Integration tests:** EF Core/MariaDB persistence, API behavior, and RabbitMQ adapters.
-- **Architecture tests:** enforce project dependency boundaries and frontend/backend isolation.
-- **End-to-end tests:** validate important workflows through the public HTTP API.
+## 12. Naming and file organization
 
-## 11. Delivery phases
+- Project names use `ATLAS.<Layer>`.
+- C# namespaces follow project and folder names.
+- One main type per file.
+- File names match their main type exactly.
+- Avoid generic names such as `Helper.cs`, `Manager.cs`, `CommonStuff.cs` and `Utils.cs`.
+- Group files by responsibility, then by business capability once modules exist.
+- Do not create empty placeholder classes or speculative business modules just to populate folders.
 
-1. **Foundation:** repository conventions, solution/project skeleton, configuration, dependency boundaries, MariaDB + EF Core, API/OpenAPI, and basic health checks.
-2. **Core platform:** identity/access control, auditability, shared operational capabilities, and the first confirmed business modules.
-3. **Asynchronous processing:** RabbitMQ topology, Worker consumers, retry/dead-letter policies, and Outbox where required.
-4. **Observability and deployment:** OpenTelemetry, Prometheus, Grafana dashboards, Docker Compose, and deployment configuration.
-5. **Expansion:** remaining business modules and integrations based on validated requirements.
+## 13. Testing strategy
 
-Kafka is intentionally deferred until a demonstrated throughput, retention, replay, or streaming requirement justifies the additional operational complexity.
+- Unit tests cover Domain invariants and Application use cases.
+- Integration tests cover API behavior and actual MariaDB persistence.
+- Architecture tests enforce project-reference boundaries, including the Desktop isolation rule.
+- End-to-end tests validate the important user workflows through the HTTP API.
+- CI builds Backend and Desktop separately on Windows and runs automated tests.
 
-## 12. First implementation increment
+## 14. Delivery sequence
 
-The first repository increment establishes this architecture baseline only. It does not generate application code, database migrations, containers, or speculative business modules.
+1. **Foundation:** repository conventions, separate solutions, project boundaries, database registration, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
+2. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
+3. **Asynchronous processing:** RabbitMQ topology, Worker consumers, retry/dead-letter policies and outbox when needed.
+4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards, Docker Compose and deployment configuration.
+5. **Expansion:** further modules and integrations based on validated requirements.
 
-The next increment can create the solution and empty project skeleton while enforcing the dependency rules above. Each increment should remain small, buildable, and reviewable.
+Do not mark a phase complete until its build and relevant automated tests have passed on the target environment.

@@ -1,5 +1,9 @@
+using ATLAS.Application.Dashboard;
+using ATLAS.Application.Organization;
+using ATLAS.Application.Users;
 using ATLAS.Infrastructure.Database;
 using ATLAS.Infrastructure.Health;
+using ATLAS.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +17,10 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.AddScoped<IDashboardQueryService, DashboardQueryService>();
+        services.AddScoped<IUserDirectoryService, UserDirectoryService>();
+        services.AddScoped<IOrganizationQueryService, OrganizationQueryService>();
+
         var connectionString =
             configuration.GetConnectionString("AtlasDatabase");
 

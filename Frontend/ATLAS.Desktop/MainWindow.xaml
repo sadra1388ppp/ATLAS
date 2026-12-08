@@ -622,7 +622,7 @@
                                                                TextTrimming="CharacterEllipsis" />
 
                                                     <TextBlock Grid.Row="2"
-                                                               Text="{Binding Address, TargetNullValue=Address not provided}"
+                                                               Text="{Binding Address, TargetNullValue='Address not provided'}"
                                                                FontSize="10"
                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                TextWrapping="Wrap"

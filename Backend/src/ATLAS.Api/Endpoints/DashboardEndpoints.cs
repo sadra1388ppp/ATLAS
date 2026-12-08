@@ -1,4 +1,5 @@
 using ATLAS.Application.Dashboard;
+using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api.Endpoints;
 
@@ -13,7 +14,7 @@ public static class DashboardEndpoints
         group.MapGet(
                 "/summary",
                 async (
-                    IDashboardQueryService dashboard,
+                    [FromServices] IDashboardQueryService dashboard,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok(await dashboard.GetSummaryAsync(cancellationToken)))
             .WithName("GetDashboardSummary")

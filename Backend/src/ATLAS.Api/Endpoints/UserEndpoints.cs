@@ -1,6 +1,4 @@
-using ATLAS.Api.Contracts.Responses;
-using ATLAS.Infrastructure.Database;
-using Microsoft.EntityFrameworkCore;
+using ATLAS.Application.Users;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ATLAS.Api.Endpoints;
@@ -13,49 +11,28 @@ public static class UserEndpoints
         endpoints.MapGet(
                 "/api/v1/users",
                 async (
-                    int? take,
-                    [FromServices] IDbContextFactory<AtlasDbContext> contextFactory,
+                    int? page,
+                    int? pageSize,
+                    string? search,
+                    bool? isActive,
+                    [FromServices] IUserDirectoryService userDirectory,
                     CancellationToken cancellationToken) =>
                 {
-                    var pageSize = Math.Clamp(take ?? 50, 1, 100);
+                    var query = new UserDirectoryQuery(
+                        page ?? 1,
+                        pageSize ?? 25,
+                        search,
+                        isActive);
 
-                    await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-                    var connection = db.Database.GetDbConnection();
+                    var result = await userDirectory.GetUsersAsync(
+                        query,
+                        cancellationToken);
 
-                    await connection.OpenAsync(cancellationToken);
-
-                    await using var command = connection.CreateCommand();
-                    command.CommandText = """
-                        SELECT id, username, display_name, email, is_active, created_at_utc
-                        FROM users
-                        ORDER BY id DESC
-                        LIMIT @take;
-                        """;
-
-                    var parameter = command.CreateParameter();
-                    parameter.ParameterName = "@take";
-                    parameter.Value = pageSize;
-                    command.Parameters.Add(parameter);
-
-                    var users = new List<UserListItemResponse>(pageSize);
-                    await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-
-                    while (await reader.ReadAsync(cancellationToken))
-                    {
-                        users.Add(new UserListItemResponse(
-                            reader.GetInt64(0),
-                            reader.GetString(1),
-                            reader.GetString(2),
-                            reader.IsDBNull(3) ? null : reader.GetString(3),
-                            reader.GetBoolean(4),
-                            reader.GetDateTime(5)));
-                    }
-
-                    return TypedResults.Ok(users);
+                    return TypedResults.Ok(result);
                 })
             .WithName("GetUsers")
             .WithTags("Users")
-            .WithSummary("Returns a paged list of user accounts.");
+            .WithSummary("Searches and returns a paged list of user accounts.");
 
         return endpoints;
     }

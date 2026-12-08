@@ -6,7 +6,7 @@ internal static class RunBackend
     {
         var backendDirectory = AppContext.BaseDirectory;
         var apiProject = Path.GetFullPath(
-            Path.Combine(backendDirectory, "..", "..", "..", "..", "src", "ATLAS.Api", "ATLAS.Api.csproj"));
+            Path.Combine(backendDirectory, "..", "..", "..", "src", "ATLAS.Api", "ATLAS.Api.csproj"));
 
         if (!File.Exists(apiProject))
         {

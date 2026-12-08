@@ -7,15 +7,24 @@ namespace ATLAS.Desktop;
 
 public partial class MainWindow : Window
 {
+    private readonly ApiDataService _apiDataService;
+
     public MainWindow()
     {
         InitializeComponent();
 
         var apiAddress = ApiSettings.GetBaseAddress();
-        var apiConnectionService = new ApiConnectionService(apiAddress);
+        _apiDataService = new ApiDataService(apiAddress);
+        DataContext = new MainWindowViewModel(_apiDataService, apiAddress);
 
-        DataContext = new MainWindowViewModel(
-            apiConnectionService,
-            apiAddress);
+        Closed += (_, _) => _apiDataService.Dispose();
+    }
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.RefreshCommand.Execute(null);
+        }
     }
 }

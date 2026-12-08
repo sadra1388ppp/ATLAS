@@ -291,157 +291,382 @@
 
                 <!-- People -->
                 <Grid Visibility="{Binding IsUsersVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <Border Style="{StaticResource SurfaceCardStyle}" Padding="18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource SurfaceCardStyle}"
+                            Padding="16" Margin="0,0,0,12">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Margin="0,0,0,13">
+                                <TextBlock Text="{Binding UserResultsSummary}"
+                                           FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="175" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox Style="{StaticResource InputTextBoxStyle}"
+                                         Text="{Binding UsersSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Search by name, username or email"
+                                         Margin="0,0,10,0" />
+
+                                <ComboBox Grid.Column="1"
+                                          ItemsSource="{Binding UserFilterOptions}"
+                                          SelectedItem="{Binding SelectedUserFilter}"
+                                          Height="39" VerticalContentAlignment="Center"
+                                          Margin="0,0,10,0" />
+
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding ApplyUserFiltersCommand}"
+                                        MinWidth="84" Margin="0,0,7,0">
+                                    <TextBlock Text="Search" />
+                                </Button>
+
+                                <Button Grid.Column="3"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding ClearUserFiltersCommand}"
+                                        MinWidth="76">
+                                    <TextBlock Text="Reset" />
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource SurfaceCardStyle}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <DockPanel Margin="0,0,0,15">
-                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Width="285"
-                                             Text="{Binding UsersSearchText, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Search accounts" />
-                                    <ComboBox ItemsSource="{Binding UserFilterOptions}"
-                                              SelectedItem="{Binding SelectedUserFilter}"
-                                              MinWidth="145" Height="39" Margin="9,0,0,0"
-                                              VerticalContentAlignment="Center" />
-                                    <Button Style="{StaticResource PrimaryButtonStyle}"
-                                            Command="{Binding ApplyUserFiltersCommand}"
-                                            Margin="9,0,0,0" Padding="16,8">
-                                        <TextBlock Text="Apply" />
-                                    </Button>
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding ClearUserFiltersCommand}"
-                                            Margin="7,0,0,0" Padding="13,8">
-                                        <TextBlock Text="Clear" />
-                                    </Button>
-                                </StackPanel>
-                            </DockPanel>
+                            <Grid>
+                                <DataGrid ItemsSource="{Binding Users}"
+                                          AutoGenerateColumns="False"
+                                          CanUserResizeRows="False"
+                                          CanUserSortColumns="True"
+                                          EnableRowVirtualization="True"
+                                          EnableColumnVirtualization="True"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
+                                          ScrollViewer.CanContentScroll="True"
+                                          AlternationCount="2"
+                                          RowHeight="62"
+                                          Margin="0">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="PERSON" Width="2*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                   FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Username, StringFormat=@{0}}"
+                                                                   FontSize="10"
+                                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                                   Margin="0,4,0,0"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
 
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Users}"
-                                      AutoGenerateColumns="False"
-                                      CanUserResizeRows="False"
-                                      CanUserSortColumns="True"
-                                      AlternationCount="2">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="USERNAME" Binding="{Binding Username}" Width="1.1*" />
-                                    <DataGridTextColumn Header="DISPLAY NAME" Binding="{Binding DisplayName}" Width="1.5*" />
-                                    <DataGridTextColumn Header="EMAIL" Binding="{Binding Email}" Width="1.8*" />
-                                    <DataGridTemplateColumn Header="STATUS" Width="120">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="10" Padding="9,4" HorizontalAlignment="Left">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{DynamicResource NegativeSoftBrush}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource PositiveSoftBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock FontSize="9" FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Text" Value="Inactive" />
-                                                                <Setter Property="Foreground" Value="{DynamicResource NegativeBrush}" />
+                                        <DataGridTextColumn Header="EMAIL"
+                                                            Binding="{Binding Email, TargetNullValue=—}"
+                                                            Width="2*" />
+
+                                        <DataGridTemplateColumn Header="ACCOUNT STATUS" Width="145">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border CornerRadius="11" Padding="9,5"
+                                                            HorizontalAlignment="Left">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background"
+                                                                        Value="{DynamicResource NegativeSoftBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                        <Setter Property="Text" Value="Active" />
-                                                                        <Setter Property="Foreground" Value="{DynamicResource PositiveBrush}" />
+                                                                        <Setter Property="Background"
+                                                                                Value="{DynamicResource PositiveSoftBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="CREATED" Binding="{Binding CreatedAtUtc, StringFormat={}{0:dd MMM yyyy}}" Width="145" />
-                                </DataGrid.Columns>
-                            </DataGrid>
+                                                        </Border.Style>
+                                                        <TextBlock FontSize="9" FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="Inactive" />
+                                                                    <Setter Property="Foreground"
+                                                                            Value="{DynamicResource NegativeBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                            <Setter Property="Text" Value="Active" />
+                                                                            <Setter Property="Foreground"
+                                                                                    Value="{DynamicResource PositiveBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
 
-                            <Grid Grid.Row="2" Margin="0,13,0,0">
-                                <TextBlock Text="{Binding UserResultsSummary}" FontSize="10"
+                                        <DataGridTextColumn Header="CREATED"
+                                                            Binding="{Binding CreatedAtUtc, StringFormat={}{0:dd MMM yyyy}}"
+                                                            Width="145" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock Text="No user records to display"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextMutedBrush}"
-                                           VerticalAlignment="Center" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <TextBlock Text="{Binding PageLabel}" FontSize="10"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               VerticalAlignment="Center" Margin="0,0,12,0" />
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding PreviousUserPageCommand}"
-                                            IsEnabled="{Binding CanGoToPreviousPage}"
-                                            Padding="11,7" Margin="0,0,6,0">
-                                        <TextBlock Text="Previous" />
-                                    </Button>
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding NextUserPageCommand}"
-                                            IsEnabled="{Binding CanGoToNextPage}" Padding="11,7">
-                                        <TextBlock Text="Next" />
-                                    </Button>
-                                </StackPanel>
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasUsers}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </Grid>
+
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,1,0,0" Padding="15,11">
+                                <Grid>
+                                    <TextBlock Text="{Binding UserResultsSummary}" FontSize="10"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding PreviousUserPageCommand}"
+                                                IsEnabled="{Binding CanGoToPreviousPage}"
+                                                Padding="12,7" Margin="0,0,7,0">
+                                            <TextBlock Text="Previous" />
+                                        </Button>
+                                        <Button Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding NextUserPageCommand}"
+                                                IsEnabled="{Binding CanGoToNextPage}"
+                                                Padding="12,7">
+                                            <TextBlock Text="Next" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </Grid>
                     </Border>
                 </Grid>
 
                 <!-- Branches -->
                 <Grid Visibility="{Binding IsBranchesVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <Border Style="{StaticResource SurfaceCardStyle}" Padding="18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource SurfaceCardStyle}"
+                                Padding="15,13" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="TOTAL BRANCHES" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding TotalBranchCount, StringFormat={}{0:N0}}"
+                                           FontSize="23" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource SurfaceCardStyle}"
+                                Padding="15,13" Margin="4,0">
+                            <StackPanel>
+                                <TextBlock Text="ACTIVE" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding ActiveBranchCount, StringFormat={}{0:N0}}"
+                                           FontSize="23" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PositiveBrush}"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource SurfaceCardStyle}"
+                                Padding="15,13" Margin="8,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="INACTIVE" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding InactiveBranchCount, StringFormat={}{0:N0}}"
+                                           FontSize="23" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource SurfaceCardStyle}" Padding="14">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DataGrid ItemsSource="{Binding Branches}"
-                                      AutoGenerateColumns="False"
-                                      CanUserResizeRows="False"
-                                      CanUserSortColumns="True">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="CODE" Binding="{Binding Code}" Width="130" />
-                                    <DataGridTextColumn Header="BRANCH" Binding="{Binding Name}" Width="2*" />
-                                    <DataGridTextColumn Header="ADDRESS" Binding="{Binding Address}" Width="2*" />
-                                    <DataGridTextColumn Header="DEPARTMENTS" Binding="{Binding ActiveDepartmentCount}" Width="150" />
-                                    <DataGridTemplateColumn Header="STATUS" Width="120">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="10" Padding="9,4" HorizontalAlignment="Left">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{DynamicResource NegativeSoftBrush}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource PositiveSoftBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock FontSize="9" FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Text" Value="Inactive" />
-                                                                <Setter Property="Foreground" Value="{DynamicResource NegativeBrush}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                        <Setter Property="Text" Value="Active" />
-                                                                        <Setter Property="Foreground" Value="{DynamicResource PositiveBrush}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Branches}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource SurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    Padding="17"
+                                                    Margin="0,0,10,10"
+                                                    SnapsToDevicePixels="True">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="BorderBrush"
+                                                                Value="{DynamicResource BorderBrush}" />
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="BorderBrush"
+                                                                        Value="{DynamicResource AccentBrush}" />
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <DockPanel>
+                                                        <Border Background="{DynamicResource AccentSoftBrush}"
+                                                                CornerRadius="5" Padding="8,4"
+                                                                DockPanel.Dock="Left">
+                                                            <TextBlock Text="{Binding Code}"
+                                                                       FontSize="9" FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AccentBrush}" />
+                                                        </Border>
+
+                                                        <Border CornerRadius="10" Padding="8,4"
+                                                                HorizontalAlignment="Right">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background"
+                                                                            Value="{DynamicResource NegativeSoftBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                            <Setter Property="Background"
+                                                                                    Value="{DynamicResource PositiveSoftBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock FontSize="9" FontWeight="SemiBold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Text" Value="Inactive" />
+                                                                        <Setter Property="Foreground"
+                                                                                Value="{DynamicResource NegativeBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                                <Setter Property="Text" Value="Active" />
+                                                                                <Setter Property="Foreground"
+                                                                                        Value="{DynamicResource PositiveBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </DockPanel>
+
+                                                    <TextBlock Grid.Row="1" Text="{Binding Name}"
+                                                               FontSize="16" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               Margin="0,15,0,0"
+                                                               TextTrimming="CharacterEllipsis" />
+
+                                                    <TextBlock Grid.Row="2"
+                                                               Text="{Binding Address, TargetNullValue=Address not provided}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,7,0,16"
+                                                               VerticalAlignment="Top" />
+
+                                                    <Border Grid.Row="3"
+                                                            BorderBrush="{DynamicResource BorderBrush}"
+                                                            BorderThickness="0,1,0,0"
+                                                            Padding="0,12,0,0">
+                                                        <Grid>
+                                                            <TextBlock Text="ACTIVE DEPARTMENTS"
+                                                                       FontSize="9" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding ActiveDepartmentCount, StringFormat={}{0:N0}}"
+                                                                       FontSize="15" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                       HorizontalAlignment="Right" />
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <TextBlock Text="No branches have been configured"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasBranches}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Grid>
                     </Border>
                 </Grid>

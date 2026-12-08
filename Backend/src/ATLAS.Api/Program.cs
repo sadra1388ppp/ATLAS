@@ -1,3 +1,4 @@
+using ATLAS.Api;
 using ATLAS.Api.Endpoints;
 using ATLAS.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;

@@ -1,3 +1,5 @@
 namespace ATLAS.Worker;
 
-public sealed class WorkerAssemblyMarker;
+public sealed class WorkerAssemblyMarker
+{
+}

@@ -50,14 +50,14 @@
     </Style>
 
     <Style x:Key="NavToggleStyle" TargetType="ToggleButton">
-        <Setter Property="Height" Value="46" />
-        <Setter Property="Margin" Value="0,4" />
-        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Margin" Value="0,3" />
+        <Setter Property="Padding" Value="13,0" />
         <Setter Property="Foreground" Value="#B8C5D2" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -66,9 +66,9 @@
                     <Grid>
                         <Border x:Name="ButtonBackground"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="7" />
+                                CornerRadius="9" />
                         <Border x:Name="SelectionMark" Width="3"
-                                Margin="0,8,0,8" HorizontalAlignment="Left"
+                                Margin="0,9,0,9" HorizontalAlignment="Left"
                                 Background="{DynamicResource AccentBrush}"
                                 CornerRadius="2" Visibility="Collapsed" />
                         <ContentPresenter Margin="{TemplateBinding Padding}"
@@ -88,7 +88,10 @@
                             <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="ButtonBackground" Property="Opacity" Value="0.82" />
+                            <Setter TargetName="ButtonBackground" Property="Opacity" Value="0.78" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

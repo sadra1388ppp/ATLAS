@@ -102,19 +102,19 @@ public sealed class MariaDbHealthCheck(
             if (requiredTableCount != RequiredTableCount)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"MariaDB schema is incomplete. Expected {RequiredTableCount} required tables, found {requiredTableCount}.");
+                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableCount}; recorded migrations: {requiredMigrationCount}/3; storage-ready tables: {storageReadyTableCount}/{RequiredTableCount}.");
             }
 
             if (requiredMigrationCount != 3)
             {
                 return HealthCheckResult.Unhealthy(
-                    "ATLAS database migrations 001, 002, and 003 must all be recorded.");
+                    $"ATLAS database migrations are incomplete. Recorded required migrations: {requiredMigrationCount}/3.");
             }
 
             if (storageReadyTableCount != RequiredTableCount)
             {
                 return HealthCheckResult.Unhealthy(
-                    "One or more required tables are not using InnoDB and utf8mb4.");
+                    $"Storage configuration is incomplete. Tables using InnoDB and utf8mb4: {storageReadyTableCount}/{RequiredTableCount}.");
             }
 
             return HealthCheckResult.Healthy(
@@ -124,10 +124,10 @@ public sealed class MariaDbHealthCheck(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
             return HealthCheckResult.Unhealthy(
-                "MariaDB connection or schema validation failed.");
+                $"MariaDB connection or schema validation failed: {exception.GetBaseException().Message}");
         }
     }
 }

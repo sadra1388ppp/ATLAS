@@ -64,8 +64,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="WORKSPACE" FontSize="7.5"
-                                       FontWeight="Bold" Foreground="#8FA5B9"
-                                       CharacterSpacing="60"/>
+                                       FontWeight="Bold" Foreground="#8FA5B9"/>
                             <TextBlock Text="Main organization" FontSize="10"
                                        FontWeight="SemiBold" Foreground="#F3F6F9"
                                        Margin="0,3,0,0"/>

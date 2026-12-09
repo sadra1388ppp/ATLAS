@@ -23,7 +23,7 @@ public sealed class DatabaseSchemaHealthCheckTests
         services.AddDbContextFactory<AtlasDbContext>(options =>
             options.UseMySql(
                 connectionString,
-                new MariaDbServerVersion(new Version(11, 4, 0))));
+                ServerVersion.AutoDetect(connectionString)));
 
         services.AddHealthChecks().AddCheck<MariaDbHealthCheck>("mariadb");
 

@@ -23,7 +23,7 @@
      <DataGridTextColumn Header="DEPARTMENT" Binding="{Binding Department}" Width="1.1*"/>
      <DataGridTextColumn Header="BRANCH" Binding="{Binding Branch}" Width="1.1*"/>
      <DataGridTemplateColumn Header="STATUS" Width="100"><DataGridTemplateColumn.CellTemplate><DataTemplate><Border CornerRadius="10" Padding="9,4" HorizontalAlignment="Left" Background="{DynamicResource PositiveSoftBrush}"><TextBlock Text="{Binding Status}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource PositiveBrush}"/></Border></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-     <DataGridTemplateColumn Header="" Width="54"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="•••" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" BorderThickness="0"/></DataTemplate></DataGridTemplateColumn>
+     <DataGridTemplateColumn Header="" Width="54"><DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="•••" Style="{StaticResource SecondaryButtonStyle}" Padding="7,4" BorderThickness="0"/></DataTemplate></DataGridTemplateColumn></DataGridTemplateColumn.CellTemplate>
     </DataGrid.Columns>
    </DataGrid>
   </Border>

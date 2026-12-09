@@ -127,8 +127,14 @@ public sealed class OutboxPublisherService(
                     : Guid.Parse(Convert.ToString(rawEventId)
                         ?? throw new InvalidOperationException(
                             "The outbox event ID is null."));
-                var eventType = reader.GetString(1);
-                var payload = reader.GetString(2);
+                var eventType = Convert.ToString(
+                    reader.GetValue(1),
+                    System.Globalization.CultureInfo.InvariantCulture)
+                    ?? throw new InvalidOperationException("The outbox event type is null.");
+                var payload = Convert.ToString(
+                    reader.GetValue(2),
+                    System.Globalization.CultureInfo.InvariantCulture)
+                    ?? throw new InvalidOperationException("The outbox payload is null.");
                 var occurredAt = DateTime.SpecifyKind(
                     reader.GetDateTime(3),
                     DateTimeKind.Utc);

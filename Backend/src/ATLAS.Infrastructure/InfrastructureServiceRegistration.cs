@@ -1,7 +1,9 @@
 using ATLAS.Application.Dashboard;
+using ATLAS.Application.Messaging;
 using ATLAS.Application.Organization;
 using ATLAS.Application.Users;
 using ATLAS.Infrastructure.HealthChecks;
+using ATLAS.Infrastructure.Messaging;
 using ATLAS.Infrastructure.Persistence;
 using ATLAS.Infrastructure.ReadServices;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +50,8 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IDashboardReadService, DashboardReadService>();
         services.AddScoped<IUserDirectoryReadService, UserDirectoryReadService>();
         services.AddScoped<IBranchReadService, BranchReadService>();
+        services.AddScoped<IOutboxWriter, OutboxWriter>();
+        services.AddScoped<IUnitOfWork, AtlasUnitOfWork>();
 
         services.AddHealthChecks()
             .AddCheck<MariaDbHealthCheck>(

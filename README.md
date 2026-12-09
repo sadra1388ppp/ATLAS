@@ -10,6 +10,7 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 - MariaDB with Entity Framework Core 10
 - Database-First: SQL files are the schema source of truth
 - HTTP/JSON and OpenAPI between Desktop and API
+- RabbitMQ with a separate Worker host and transactional outbox/inbox
 - Serilog and OpenTelemetry foundations
 
 ## Current application capabilities
@@ -22,6 +23,8 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 - Standardized API error responses with a trace identifier.
 
 The current people and organization endpoints are read-only. User creation, access changes and authentication will be implemented as a separate secured feature.
+
+The Worker runs independently and processes versioned integration events through RabbitMQ. Its first concrete handler creates notifications; application modules will enqueue business events through the transactional outbox as those workflows are implemented.
 
 ## Repository map
 
@@ -77,9 +80,11 @@ CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 ```
 
-4. Select the `atlas` database and run this SQL file once:
+4. Select the `atlas` database and run migrations in order, exactly once each:
+   - `Backend/database/migrations/001_initial_schema.sql`
+   - `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
 
-`Backend/database/migrations/001_initial_schema.sql`
+   If migration 001 is already applied in your local database, run only migration 002.
 
 5. Set the API connection string in the current PowerShell session, using your local MariaDB credentials:
 
@@ -117,13 +122,25 @@ The desktop client calls the API at http://127.0.0.1:5078. Override the address 
 
 See docs/database/DATABASE-ARCHITECTURE.md for the database tables and workflow.
 
+## Local messaging
+
+Install RabbitMQ locally as a Windows service or connect to a separately managed broker; Docker is not part of local development. Start the Worker separately from the API:
+
+```powershell
+cd Backend
+dotnet run --project .\\src\\ATLAS.Worker\\ATLAS.Worker.csproj
+```
+
+Configure `ConnectionStrings__AtlasDatabase` and `Messaging__RabbitMq__ConnectionUri` for the Worker. It is not started automatically with the API.
+
 ## Important boundaries
 
 - Desktop has no project or assembly reference to any backend project.
 - Desktop communicates with the API only through HTTP/JSON.
 - Only backend processes may connect to MariaDB.
 - Domain has no dependency on Application, Infrastructure, API, Worker, WPF or external frameworks.
-- Application depends only on Domain.
+- Application depends on Domain and shared Contracts only.
+- The API does not publish to RabbitMQ directly; Application writes to the transactional outbox and the Worker publishes after commit.
 - API and Worker are separate host processes.
 - Do not add business modules until their requirements and ownership boundaries are documented.
 

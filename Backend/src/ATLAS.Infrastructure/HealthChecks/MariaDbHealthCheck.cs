@@ -7,7 +7,7 @@ namespace ATLAS.Infrastructure.HealthChecks;
 public sealed class MariaDbHealthCheck(
     IDbContextFactory<AtlasDbContext> contextFactory) : IHealthCheck
 {
-    private const int RequiredTableCount = 15;
+    private const int RequiredTableCount = 17;
 
     private const string SchemaValidationSql = """
         SELECT
@@ -31,14 +31,16 @@ public sealed class MariaDbHealthCheck(
                       'request_history',
                       'work_tasks',
                       'notifications',
-                      'audit_logs'
+                      'audit_logs',
+                      'outbox_messages',
+                      'inbox_messages'
                   )
             ) AS required_table_count,
             (
                 SELECT COUNT(*)
                 FROM schema_migrations
-                WHERE version = '001'
-            ) AS initial_migration_count,
+                WHERE version IN ('001', '002')
+            ) AS required_migration_count,
             (
                 SELECT COUNT(*)
                 FROM information_schema.tables
@@ -59,7 +61,9 @@ public sealed class MariaDbHealthCheck(
                       'request_history',
                       'work_tasks',
                       'notifications',
-                      'audit_logs'
+                      'audit_logs',
+                      'outbox_messages',
+                      'inbox_messages'
                   )
                   AND engine = 'InnoDB'
                   AND table_collation LIKE 'utf8mb4%'
@@ -92,7 +96,7 @@ public sealed class MariaDbHealthCheck(
             }
 
             var requiredTableCount = Convert.ToInt32(reader.GetValue(0));
-            var initialMigrationCount = Convert.ToInt32(reader.GetValue(1));
+            var requiredMigrationCount = Convert.ToInt32(reader.GetValue(1));
             var storageReadyTableCount = Convert.ToInt32(reader.GetValue(2));
 
             if (requiredTableCount != RequiredTableCount)
@@ -101,10 +105,10 @@ public sealed class MariaDbHealthCheck(
                     $"MariaDB schema is incomplete. Expected {RequiredTableCount} required tables, found {requiredTableCount}.");
             }
 
-            if (initialMigrationCount != 1)
+            if (requiredMigrationCount != 2)
             {
                 return HealthCheckResult.Unhealthy(
-                    "MariaDB initial schema migration (001) is not recorded.");
+                    "ATLAS database migrations 001 and 002 must both be recorded.");
             }
 
             if (storageReadyTableCount != RequiredTableCount)
@@ -114,7 +118,7 @@ public sealed class MariaDbHealthCheck(
             }
 
             return HealthCheckResult.Healthy(
-                "MariaDB is reachable and the ATLAS baseline schema is valid.");
+                "MariaDB is reachable and the ATLAS schema, including messaging persistence, is valid.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -43,7 +43,7 @@ This file is the architecture source of truth. A change to a project boundary, d
 | Structured logging | Serilog |
 | Tracing and metrics instrumentation | OpenTelemetry |
 | Metrics collection and dashboards | Prometheus + Grafana in the observability phase |
-| Asynchronous messaging | RabbitMQ in the messaging phase |
+| Asynchronous messaging | RabbitMQ |
 | Local development database | MariaDB Server on Windows |
 | Kafka | Deferred |
 
@@ -80,7 +80,7 @@ This file is the architecture source of truth. A change to a project boundary, d
 
 ATLAS API ----> Infrastructure ----> MariaDB
 ATLAS Worker -> Infrastructure ----> MariaDB
-ATLAS Worker -> RabbitMQ (messaging phase)
+ATLAS Worker -> RabbitMQ
 ATLAS API / Worker -> OTLP Collector (observability phase)
 ```
 
@@ -154,8 +154,8 @@ Rules:
 Owns use cases, orchestration, validation policies and interfaces (ports) required by application workflows.
 
 Rules:
-- May reference Domain only.
-- Must not reference Infrastructure, API, Worker, Contracts or Desktop.
+- May reference Domain and the shared Contracts project.
+- Must not reference Infrastructure, API, Worker or Desktop.
 - Must not contain database-provider or transport-specific code.
 
 ### ATLAS.Infrastructure
@@ -189,7 +189,7 @@ Rules:
 
 ### ATLAS.Contracts
 
-Owns stable backend-to-backend integration message contracts only.
+Owns stable backend-to-backend integration message contracts used by Application and Worker.
 
 Rules:
 - Does not reference other ATLAS projects.
@@ -202,7 +202,7 @@ Rules:
 | Project | Allowed ATLAS project references |
 |---|---|
 | Domain | None |
-| Application | Domain |
+| Application | Domain, Contracts |
 | Infrastructure | Application, Domain, Contracts |
 | API | Application, Infrastructure |
 | Worker | Application, Infrastructure, Contracts |
@@ -248,14 +248,7 @@ ATLAS uses Microting.EntityFrameworkCore.MySql 10.0.14 with EF Core 10. The pack
 
 ## 9. Messaging
 
-RabbitMQ is planned for asynchronous work and backend-to-backend messaging. It is not part of the first database/API bootstrap.
-
-Before critical consumers are introduced, define:
-- Exchange, queue, routing-key and message-version conventions.
-- Retry and dead-letter policies.
-- Idempotency and duplicate-delivery handling.
-- Transactional outbox requirements.
-- Consumer observability and operational ownership.
+RabbitMQ is implemented for asynchronous backend integration events using a transactional outbox, publisher confirms, manual consumer acknowledgements, an idempotent inbox, delayed retries and a dead-letter queue. See docs/infrastructure/MESSAGING.md for the message flow and local setup.
 
 Kafka remains deferred.
 
@@ -301,7 +294,7 @@ The collector, Prometheus scrape configuration and Grafana provisioning are docu
 
 1. **Foundation:** repository conventions, separate solutions, project boundaries, SQL-first MariaDB schema, generated EF Core model, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
 2. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
-3. **Asynchronous processing:** RabbitMQ topology, Worker consumers, retry/dead-letter policies and outbox when needed.
+3. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
 4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards and deployment configuration.
 5. **Expansion:** further modules and integrations based on validated requirements.
 

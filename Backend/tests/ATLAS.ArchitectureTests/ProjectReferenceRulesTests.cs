@@ -6,11 +6,12 @@ namespace ATLAS.ArchitectureTests;
 public sealed class ProjectReferenceRulesTests
 {
     [Fact]
-    public void Application_references_only_Domain()
+    public void Application_references_Domain_and_Contracts()
     {
         AssertProjectReferences(
             "Backend/src/ATLAS.Application/ATLAS.Application.csproj",
-            "..\\ATLAS.Domain\\ATLAS.Domain.csproj");
+            "..\\ATLAS.Domain\\ATLAS.Domain.csproj",
+            "..\\ATLAS.Contracts\\ATLAS.Contracts.csproj");
     }
 
     [Fact]

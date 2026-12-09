@@ -50,6 +50,15 @@ The first version contains these tables (work_tasks stores ordinary work items):
 
 EF Core migrations are deliberately not used. There must be only one source of truth: the SQL schema.
 
-## What is deliberately not included yet
+## Asynchronous messaging persistence
 
-No generic workflow designer, document-storage subsystem, financial module, inventory, procurement, multi-tenant framework, event outbox, Kafka or reporting tables are included. Those features should only receive tables when their real behavior has been defined. This avoids creating tables that the application does not yet need.
+| Table | What it stores |
+|---|---|
+| outbox_messages | Events committed atomically with application data changes, pending/published status, retry schedule and lease |
+| inbox_messages | Processed message IDs per consumer to prevent duplicate database side effects |
+
+Outbox/inbox persistence supports at-least-once delivery with idempotent database consumption. Message retention and archival remain an operational policy to define before production scale.
+
+## Scope boundary
+
+Generic workflow designers, document storage, financial modules, inventory, procurement, multi-tenancy, Kafka and reporting warehouses remain deferred until their requirements are confirmed.

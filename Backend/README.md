@@ -4,6 +4,19 @@ The backend solution contains the API host, Application, Domain, Infrastructure,
 
 Open `ATLAS.sln` from this folder or build it from the repository root. Run `dotnet run` from this folder to start the API through the lightweight `ATLAS.csproj` launcher. The WPF Desktop application is not part of this solution.
 
+## Worker and messaging
+
+The Worker is a separate host. Run it independently from the API with:
+
+```powershell
+cd Backend
+dotnet run --project .\\src\\ATLAS.Worker\\ATLAS.Worker.csproj
+```
+
+It runs a transactional outbox publisher and a RabbitMQ consumer. Application use cases write integration events to the outbox in the same unit-of-work transaction as business data changes. The Worker publishes confirmed persistent messages, processes deliveries with manual acknowledgements and an inbox idempotency record, and routes transient failures through delayed retries before dead-lettering exhausted messages.
+
+See `docs/infrastructure/MESSAGING.md` and `Backend/database/README.md` for setup and design.
+
 ## Current API
 
 - `GET /health/live` — confirms that the API process is running.

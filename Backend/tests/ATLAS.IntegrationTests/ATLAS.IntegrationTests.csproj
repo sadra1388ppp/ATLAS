@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ATLAS.Api\ATLAS.Api.csproj" />
+    <ProjectReference Include="..\..\src\ATLAS.Worker\ATLAS.Worker.csproj" />
   </ItemGroup>
 </Project>

@@ -43,13 +43,15 @@ try {
         "--table", "work_tasks",
         "--table", "notifications",
         "--table", "audit_logs",
+        "--table", "outbox_messages",
+        "--table", "inbox_messages",
         "--no-onconfiguring",
         "--force"
     )
 
     dotnet ef @arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Database scaffolding failed. Check MariaDB and migration 001."
+        throw "Database scaffolding failed. Check MariaDB and migrations 001 and 002."
     }
 }
 finally {

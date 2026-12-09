@@ -28,7 +28,7 @@ public sealed class MessagingIntegrationTests
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:AtlasDatabase"] = connectionString,
-                ["Database:ServerVersion"] = ServerVersion.AutoDetect(connectionString).ToString(),
+                ["Database:ServerVersion"] = ServerVersion.AutoDetect(connectionString).Version.ToString(),
                 ["Messaging:DatabaseQueue:BatchSize"] = "10",
                 ["Messaging:DatabaseQueue:PollIntervalMilliseconds"] = "100",
                 ["Messaging:DatabaseQueue:LeaseSeconds"] = "20",

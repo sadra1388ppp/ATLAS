@@ -1,0 +1,27 @@
+<UserControl x:Class="ATLAS.Desktop.Views.Pages.RequestsPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <UniformGrid Columns="4" Margin="0,0,0,17">
+   <Border Style="{StaticResource SurfaceCardStyle}" Padding="15" Margin="0,0,9,0"><StackPanel><TextBlock Text="ALL REQUESTS" Style="{StaticResource MetricLabelStyle}"/><TextBlock Text="42" Style="{StaticResource MetricValueStyle}" Margin="0,5,0,0"/></StackPanel></Border>
+   <Border Style="{StaticResource SurfaceCardStyle}" Padding="15" Margin="3,0,6,0"><StackPanel><TextBlock Text="OPEN" Style="{StaticResource MetricLabelStyle}"/><TextBlock Text="18" Style="{StaticResource MetricValueStyle}" Margin="0,5,0,0"/></StackPanel></Border>
+   <Border Style="{StaticResource SurfaceCardStyle}" Padding="15" Margin="6,0,3,0"><StackPanel><TextBlock Text="IN REVIEW" Style="{StaticResource MetricLabelStyle}"/><TextBlock Text="7" Style="{StaticResource MetricValueStyle}" Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0"/></StackPanel></Border>
+   <Border Style="{StaticResource SurfaceCardStyle}" Padding="15" Margin="9,0,0,0"><StackPanel><TextBlock Text="COMPLETED" Style="{StaticResource MetricLabelStyle}"/><TextBlock Text="17" Style="{StaticResource MetricValueStyle}" Foreground="{DynamicResource PositiveBrush}" Margin="0,5,0,0"/></StackPanel></Border>
+  </UniformGrid>
+  <Border Grid.Row="1" Style="{StaticResource SurfaceCardStyle}" Padding="13" Margin="0,0,0,12"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox Style="{StaticResource InputTextBoxStyle}" Width="300" HorizontalAlignment="Left" Text="Search requests..."/><ComboBox Grid.Column="1" Width="140" Height="39" Margin="9,0,0,0" SelectedIndex="0"><ComboBoxItem Content="All statuses"/><ComboBoxItem Content="Open"/><ComboBoxItem Content="In review"/><ComboBoxItem Content="Completed"/></ComboBox><Button Grid.Column="2" Style="{StaticResource PrimaryButtonStyle}" Content="+  New request" Margin="9,0,0,0"/></Grid></Border>
+  <Border Grid.Row="2" Style="{StaticResource SurfaceCardStyle}" Padding="0">
+   <DataGrid ItemsSource="{Binding Requests}" AutoGenerateColumns="False" CanUserResizeRows="False">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="REFERENCE" Binding="{Binding Id}" Width="105"/>
+     <DataGridTemplateColumn Header="REQUEST" Width="2*"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{Binding Category}" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn>
+     <DataGridTextColumn Header="REQUESTER" Binding="{Binding Requester}" Width="1.1*"/>
+     <DataGridTextColumn Header="DEPARTMENT" Binding="{Binding Department}" Width="1.1*"/>
+     <DataGridTextColumn Header="SUBMITTED" Binding="{Binding Submitted}" Width="1.1*"/>
+     <DataGridTextColumn Header="PRIORITY" Binding="{Binding Priority}" Width="85"/>
+     <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="95"/>
+    </DataGrid.Columns>
+   </DataGrid>
+  </Border>
+ </Grid>
+</UserControl>

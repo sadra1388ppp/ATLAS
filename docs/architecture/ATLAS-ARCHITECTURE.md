@@ -43,7 +43,7 @@ This file is the architecture source of truth. A change to a project boundary, d
 | Structured logging | Serilog |
 | Tracing and metrics instrumentation | OpenTelemetry |
 | Metrics collection and dashboards | Prometheus + Grafana in the observability phase |
-| Asynchronous messaging | RabbitMQ |
+| Asynchronous messaging | MariaDB transactional outbox/inbox queue |
 | Local development database | MariaDB Server on Windows |
 | Kafka | Deferred |
 
@@ -80,7 +80,7 @@ This file is the architecture source of truth. A change to a project boundary, d
 
 ATLAS API ----> Infrastructure ----> MariaDB
 ATLAS Worker -> Infrastructure ----> MariaDB
-ATLAS Worker -> RabbitMQ
+ATLAS Worker -> MariaDB (queue tables)
 ATLAS API / Worker -> OTLP Collector (observability phase)
 ```
 
@@ -146,7 +146,7 @@ Owns entities, aggregates, value objects, domain services, domain events and inv
 
 Rules:
 - No project reference to another ATLAS project.
-- No dependency on EF Core, MariaDB, RabbitMQ, ASP.NET Core, WPF or infrastructure libraries.
+- No dependency on EF Core, MariaDB, message brokers, ASP.NET Core, WPF or infrastructure libraries.
 - No HTTP DTOs or persistence models.
 
 ### ATLAS.Application
@@ -160,7 +160,7 @@ Rules:
 
 ### ATLAS.Infrastructure
 
-Implements technical adapters such as EF Core persistence, MariaDB access, message transport and external integrations.
+Implements technical adapters such as EF Core persistence, MariaDB access, database-backed queue processing and external integrations.
 
 Rules:
 - May reference Application, Domain and backend-owned Contracts.
@@ -248,9 +248,9 @@ ATLAS uses Microting.EntityFrameworkCore.MySql 10.0.14 with EF Core 10. The pack
 
 ## 9. Messaging
 
-RabbitMQ is implemented for asynchronous backend integration events using a transactional outbox, publisher confirms, manual consumer acknowledgements, an idempotent inbox, delayed retries and a dead-letter queue. See docs/infrastructure/MESSAGING.md for the message flow and local setup.
+MariaDB is the durable asynchronous queue. The Worker claims outbox rows using SKIP LOCKED and leases, processes them with an idempotent inbox, retries transient failures and records exhausted events in a dead-letter state. No broker or separate queue application is required. See docs/infrastructure/MESSAGING.md.
 
-Kafka remains deferred.
+Kafka and external message brokers are not part of the current architecture.
 
 ## 10. Observability
 
@@ -294,8 +294,7 @@ The collector, Prometheus scrape configuration and Grafana provisioning are docu
 
 1. **Foundation:** repository conventions, separate solutions, project boundaries, SQL-first MariaDB schema, generated EF Core model, API health/OpenAPI, Desktop HTTP connectivity, CI and architecture tests.
 2. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
-3. **Core platform:** requirements-driven identity, authorization, audit and first confirmed business capabilities.
-4. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards and deployment configuration.
+3. **Observability and deployment:** OTLP collector, Prometheus, Grafana dashboards and deployment configuration.
 5. **Expansion:** further modules and integrations based on validated requirements.
 
 Do not mark a phase complete until its build and relevant automated tests have passed on the target environment.

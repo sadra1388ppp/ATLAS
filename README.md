@@ -4,13 +4,13 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 
 ## Technology baseline
 
-- .NET 10 LTS / C# 14
+- .NET 10 / C# 14
 - ASP.NET Core Web API
 - WPF with MVVM
 - MariaDB with Entity Framework Core 10
 - Database-First: SQL files are the schema source of truth
 - HTTP/JSON and OpenAPI between Desktop and API
-- RabbitMQ with a separate Worker host and transactional outbox/inbox
+- MariaDB-backed durable queue with a separate Worker host
 - Serilog and OpenTelemetry foundations
 
 ## Current application capabilities
@@ -24,7 +24,7 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 
 The current people and organization endpoints are read-only. User creation, access changes and authentication will be implemented as a separate secured feature.
 
-The Worker runs independently and processes versioned integration events through RabbitMQ. Its first concrete handler creates notifications; application modules will enqueue business events through the transactional outbox as those workflows are implemented.
+The Worker runs independently and processes versioned integration events from the MariaDB outbox. Its first concrete handler creates notifications. Application workflows will enqueue business events through the transactional outbox as those workflows are implemented.
 
 ## Repository map
 
@@ -32,7 +32,7 @@ The Worker runs independently and processes versioned integration events through
 |---|---|
 | Backend/ | Backend launcher, solution, source projects, database scripts and tests |
 | Frontend/ | Independent WPF desktop solution |
-| docs/infrastructure/ | Messaging and observability plans |
+| docs/infrastructure/ | Database queue and observability plans |
 | docs/ | Architecture decisions and development guidance |
 
 ## API surface
@@ -80,13 +80,14 @@ CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 ```
 
-4. Select the `atlas` database and run migrations in order, exactly once each:
+4. Select the `atlas` database and apply migrations in order, exactly once each:
    - `Backend/database/migrations/001_initial_schema.sql`
    - `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
+   - `Backend/database/migrations/003_upgrade_database_queue.sql`
 
-   If migration 001 is already applied in your local database, run only migration 002.
+   If 001 and 002 are already applied, apply only 003. Check `schema_migrations` before running a migration.
 
-5. Set the API connection string in the current PowerShell session, using your local MariaDB credentials:
+5. Set the API connection string in the current PowerShell session:
 
 ```powershell
 $env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atlas;User=YOUR_LOCAL_DB_USER;Password=YOUR_LOCAL_DB_PASSWORD;"
@@ -122,16 +123,18 @@ The desktop client calls the API at http://127.0.0.1:5078. Override the address 
 
 See docs/database/DATABASE-ARCHITECTURE.md for the database tables and workflow.
 
-## Local messaging
+## Local queue and Worker
 
-Install RabbitMQ locally as a Windows service or connect to a separately managed broker; Docker is not part of local development. Start the Worker separately from the API:
+MariaDB is both the application database and the durable message queue. No RabbitMQ, Kafka, Redis, Docker, or other queue software is needed. The API writes events to the outbox in the same database transaction as business changes; the independent Worker claims and processes them.
+
+Set `ConnectionStrings__AtlasDatabase` for the Worker and start it separately from the API:
 
 ```powershell
 cd Backend
-dotnet run --project .\\src\\ATLAS.Worker\\ATLAS.Worker.csproj
+dotnet run --project .\src\ATLAS.Worker\ATLAS.Worker.csproj
 ```
 
-Configure `ConnectionStrings__AtlasDatabase` and `Messaging__RabbitMq__ConnectionUri` for the Worker. It is not started automatically with the API.
+The Worker is not started automatically with the API.
 
 ## Important boundaries
 
@@ -140,7 +143,7 @@ Configure `ConnectionStrings__AtlasDatabase` and `Messaging__RabbitMq__Connectio
 - Only backend processes may connect to MariaDB.
 - Domain has no dependency on Application, Infrastructure, API, Worker, WPF or external frameworks.
 - Application depends on Domain and shared Contracts only.
-- The API does not publish to RabbitMQ directly; Application writes to the transactional outbox and the Worker publishes after commit.
+- The API writes events to the MariaDB transactional outbox; the Worker processes them after commit.
 - API and Worker are separate host processes.
 - Do not add business modules until their requirements and ownership boundaries are documented.
 

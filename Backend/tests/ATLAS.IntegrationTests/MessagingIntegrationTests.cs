@@ -88,7 +88,8 @@ public sealed class MessagingIntegrationTests
             await worker.StartAsync(token);
             started = true;
             var completed = false;
-            while (!token.IsCancellationRequested)
+            var deadline = DateTime.UtcNow.AddSeconds(25);
+            while (!completed && DateTime.UtcNow < deadline)
             {
                 await using var db = await contextFactory.CreateDbContextAsync(token);
                 await db.Database.OpenConnectionAsync(token);
@@ -107,10 +108,27 @@ public sealed class MessagingIntegrationTests
                     completed = Convert.ToInt32(reader.GetValue(0)) == 1 &&
                                 Convert.ToInt32(reader.GetValue(1)) == 1 &&
                                 Convert.ToInt32(reader.GetValue(2)) == 1;
-                if (completed) break;
-                await Task.Delay(150, token);
+                if (!completed) await Task.Delay(150, token);
             }
-            Assert.True(completed, "The database queue worker did not process the event before timeout.");
+
+            if (!completed)
+            {
+                await using var diagnosticDb = await contextFactory.CreateDbContextAsync(CancellationToken.None);
+                await diagnosticDb.Database.OpenConnectionAsync(CancellationToken.None);
+                await using var diagnostic = diagnosticDb.Database.GetDbConnection().CreateCommand();
+                diagnostic.CommandText = """
+                    SELECT attempt_count, COALESCE(last_error, '<none>'),
+                           COALESCE(CAST(processed_at_utc AS CHAR), '<null>'),
+                           COALESCE(CAST(dead_lettered_at_utc AS CHAR), '<null>')
+                    FROM outbox_messages WHERE event_id = @eventId;
+                    """;
+                Add(diagnostic, "@eventId", eventId.ToString("D"));
+                await using var reader = await diagnostic.ExecuteReaderAsync(CancellationToken.None);
+                var details = await reader.ReadAsync(CancellationToken.None)
+                    ? $"attempts={reader.GetValue(0)}, lastError={reader.GetValue(1)}, processedAt={reader.GetValue(2)}, deadLetteredAt={reader.GetValue(3)}"
+                    : "outbox row not found";
+                Assert.Fail($"Database queue did not process the event. {details}");
+            }
         }
         finally
         {

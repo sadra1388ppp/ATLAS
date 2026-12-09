@@ -22,7 +22,7 @@
       <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,15,0,13"/>
       <Border Height="1" Background="{DynamicResource BorderBrush}"/>
       <Grid Margin="0,13,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="EMPLOYEES" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="{Binding Employees}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="DEPARTMENTS" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="{Binding Departments}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0"/></StackPanel></Grid>
-      <TextBlock Text="{Binding Manager, StringFormat=Managed by {0}}" FontSize="9" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,13,0,0"/>
+      <StackPanel Orientation="Horizontal" Margin="0,13,0,0"><TextBlock Text="Managed by " FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/><TextBlock Text="{Binding Manager}" FontSize="9" Foreground="{DynamicResource TextSecondaryBrush}"/></StackPanel>
      </StackPanel>
     </Border>
    </DataTemplate></ItemsControl.ItemTemplate>

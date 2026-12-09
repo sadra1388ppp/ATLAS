@@ -15,34 +15,26 @@ public sealed class DatabaseSchemaHealthCheckTests
         var connectionString =
             Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase");
 
-        // The regular build job has no MariaDB service. The database-first CI job
-        // supplies this connection string and runs this test against a real server.
         if (string.IsNullOrWhiteSpace(connectionString))
-        {
             return;
-        }
 
         var services = new ServiceCollection();
         services.AddLogging();
-
         services.AddDbContextFactory<AtlasDbContext>(options =>
             options.UseMySql(
                 connectionString,
                 new MariaDbServerVersion(new Version(11, 4, 0))));
 
-        services.AddHealthChecks()
-            .AddCheck<MariaDbHealthCheck>("mariadb");
+        services.AddHealthChecks().AddCheck<MariaDbHealthCheck>("mariadb");
 
         using var serviceProvider = services.BuildServiceProvider();
-        var healthCheckService =
-            serviceProvider.GetRequiredService<HealthCheckService>();
-
+        var healthCheckService = serviceProvider.GetRequiredService<HealthCheckService>();
         var report = await healthCheckService.CheckHealthAsync(
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(HealthStatus.Healthy, report.Status);
-        Assert.Equal(
-            HealthStatus.Healthy,
-            report.Entries["mariadb"].Status);
+        var entry = report.Entries["mariadb"];
+        Assert.True(
+            report.Status == HealthStatus.Healthy && entry.Status == HealthStatus.Healthy,
+            $"MariaDB readiness failed. Status: {entry.Status}. Details: {entry.Description}");
     }
 }

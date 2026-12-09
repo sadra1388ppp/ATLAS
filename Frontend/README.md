@@ -26,6 +26,10 @@ ATLAS.Desktop/
 - Reports: operational metrics and visual summaries.
 - Settings: workspace appearance and theme selection.
 
+## Current delivery status
+
+The desktop shell and all eight workspace pages are present as a visual prototype. Navigation and theme switching are interactive. Data operations, search, approvals, exports and persistence are intentionally placeholders until their backend contracts are implemented.
+
 ## Preview mode
 
 The current UI is intentionally in preview mode. It uses in-memory sample data so that the complete navigation and visual system can be reviewed without starting the API or Worker. Preview data is not persisted and must never be treated as real organization data.

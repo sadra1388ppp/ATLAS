@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using MySqlConnector;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -22,6 +23,12 @@ public sealed class MessagingIntegrationTests
         if (string.IsNullOrWhiteSpace(connectionString))
             return;
 
+        var connectionStringBuilder = new MySqlConnectionStringBuilder(connectionString)
+        {
+            SslMode = MySqlSslMode.None
+        };
+        connectionString = connectionStringBuilder.ConnectionString;
+
         var unique = Guid.NewGuid().ToString("N");
         var eventId = Guid.NewGuid();
         var title = $"ATLAS queue test {unique}";
@@ -29,7 +36,7 @@ public sealed class MessagingIntegrationTests
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:AtlasDatabase"] = connectionString,
-                ["Database:ServerVersion"] = ServerVersion.AutoDetect(connectionString).Version.ToString(),
+                ["Database:ServerVersion"] = "11.4.0",
                 ["Messaging:DatabaseQueue:BatchSize"] = "10",
                 ["Messaging:DatabaseQueue:PollIntervalMilliseconds"] = "100",
                 ["Messaging:DatabaseQueue:LeaseSeconds"] = "20",

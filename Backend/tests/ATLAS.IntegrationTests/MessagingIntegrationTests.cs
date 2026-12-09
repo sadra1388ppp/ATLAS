@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using ATLAS.Application.Messaging;
 using ATLAS.Contracts.Messaging;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -56,8 +58,13 @@ public sealed class MessagingIntegrationTests
             .AddInMemoryCollection(configurationValues)
             .Build();
 
+        var workerLogs = new ConcurrentQueue<string>();
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            logging.SetMinimumLevel(LogLevel.Debug);
+            logging.AddProvider(new RecordingLoggerProvider(workerLogs));
+        });
         services.AddInfrastructure(configuration);
         services.Configure<RabbitMqOptions>(
             configuration.GetSection("Messaging:RabbitMq"));
@@ -166,6 +173,10 @@ public sealed class MessagingIntegrationTests
                         (SELECT attempt_count FROM outbox_messages
                          WHERE event_id = @eventId),
                         (SELECT last_error FROM outbox_messages
+                         WHERE event_id = @eventId),
+                        (SELECT locked_until_utc FROM outbox_messages
+                         WHERE event_id = @eventId),
+                        (SELECT next_attempt_at_utc FROM outbox_messages
                          WHERE event_id = @eventId);
                     """;
 
@@ -187,9 +198,15 @@ public sealed class MessagingIntegrationTests
                     var outboxLastError = reader.IsDBNull(4)
                         ? "none"
                         : Convert.ToString(reader.GetValue(4)) ?? "unknown";
+                    var outboxLockUntil = reader.IsDBNull(5)
+                        ? "none"
+                        : Convert.ToString(reader.GetValue(5)) ?? "unknown";
+                    var outboxNextAttempt = reader.IsDBNull(6)
+                        ? "none"
+                        : Convert.ToString(reader.GetValue(6)) ?? "unknown";
 
                     lastDiagnostic =
-                        $"Notifications={notificationCount}, Inbox={inboxCount}, PublishedOutbox={publishedOutboxCount}, OutboxAttempts={outboxAttemptCount}, LastOutboxError={outboxLastError}";
+                        $"Notifications={notificationCount}, Inbox={inboxCount}, PublishedOutbox={publishedOutboxCount}, OutboxAttempts={outboxAttemptCount}, LastOutboxError={outboxLastError}, LockedUntil={outboxLockUntil}, NextAttempt={outboxNextAttempt}";
 
                     processed =
                         notificationCount == 1 &&
@@ -207,7 +224,7 @@ public sealed class MessagingIntegrationTests
 
             Assert.True(
                 processed,
-                $"The outbox event was not published, consumed and committed to the notification/inbox tables. {lastDiagnostic}");
+                $"The outbox event was not published, consumed and committed to the notification/inbox tables. {lastDiagnostic} WorkerLogs={string.Join(" | ", workerLogs)}");
         }
         finally
         {
@@ -258,6 +275,39 @@ public sealed class MessagingIntegrationTests
             }
 
             await cleanupTransaction.CommitAsync(CancellationToken.None);
+        }
+    }
+
+    private sealed class RecordingLoggerProvider(
+        ConcurrentQueue<string> entries) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) =>
+            new RecordingLogger(categoryName, entries);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class RecordingLogger(
+            string categoryName,
+            ConcurrentQueue<string> entries) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(
+                LogLevel logLevel,
+                EventId eventId,
+                TState state,
+                Exception? exception,
+                Func<TState, Exception?, string> formatter)
+            {
+                var message = formatter(state, exception);
+                entries.Enqueue(
+                    $"{categoryName} [{logLevel}] {message} {exception}");
+            }
         }
     }
 

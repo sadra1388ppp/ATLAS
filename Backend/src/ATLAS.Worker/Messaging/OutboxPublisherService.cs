@@ -121,7 +121,12 @@ public sealed class OutboxPublisherService(
 
             while (await reader.ReadAsync(cancellationToken))
             {
-                var eventId = Guid.Parse(reader.GetString(0));
+                var rawEventId = reader.GetValue(0);
+                var eventId = rawEventId is Guid guid
+                    ? guid
+                    : Guid.Parse(Convert.ToString(rawEventId)
+                        ?? throw new InvalidOperationException(
+                            "The outbox event ID is null."));
                 var eventType = reader.GetString(1);
                 var payload = reader.GetString(2);
                 var occurredAt = DateTime.SpecifyKind(

@@ -10,31 +10,31 @@ ATLAS uses a Database-First workflow with MariaDB as its only database.
 ## Current schema
 
 - Migration 001 creates the organization, user, access-control and operations schema.
-- Migration 002 adds the transactional messaging outbox and consumer inbox.
-- The full schema contains 17 InnoDB tables using utf8mb4.
-- The API readiness endpoint verifies all required tables, both migration records and storage settings.
+- Migration 002 adds the transactional outbox and consumer inbox.
+- Migration 003 adds processed and dead-letter lifecycle state for the MariaDB-backed queue.
+- The schema contains 17 InnoDB tables using utf8mb4.
+- The API readiness endpoint verifies all required tables and migration records.
 
-The outbox stores integration events in the same transaction as the business change. The Worker publishes them to RabbitMQ after commit. The inbox records successfully processed message IDs to make consumers idempotent.
+The outbox stores integration events in the same transaction as the business change. The independent Worker claims and processes these rows directly from MariaDB. The inbox records processed message IDs to make handlers idempotent.
 
 ## First local setup
 
 1. Make sure the MariaDB Windows service is running.
 2. In HeidiSQL, create the `atlas` database if it does not exist.
-3. Select `atlas` and run `migrations/001_initial_schema.sql` once.
-4. Run `migrations/002_add_messaging_outbox_and_inbox.sql` once.
-5. Confirm that `schema_migrations` contains versions `001` and `002`.
-6. Set `ConnectionStrings__AtlasDatabase` in your PowerShell session.
-7. From the repository root, run:
+3. Apply migrations 001, 002 and 003 once each, in order.
+4. Confirm that `schema_migrations` contains versions `001`, `002` and `003`.
+5. Set `ConnectionStrings__AtlasDatabase` in your PowerShell session.
+6. From the repository root, run:
 
 ```powershell
 .\Backend\database\scripts\ScaffoldDatabase.ps1
 ```
 
-Do not rerun an already-applied migration. If your local database already has migration 001, only apply migration 002 before scaffolding.
+If your local database already has migrations 001 and 002, apply only migration 003 before scaffolding. Never rerun an already-applied migration.
 
 ## Changing the schema later
 
-1. Add a new numbered SQL file (for example, `003_add_a_required_column.sql`).
+1. Add a new numbered SQL file.
 2. Make the migration safe for existing data and define any required backfill.
 3. Record its version in `schema_migrations` at the end of the SQL file.
 4. Apply the migration to MariaDB.
@@ -45,9 +45,7 @@ Never edit a migration that has already been applied to a shared database. Add a
 
 ## Automated validation
 
-The database CI job verifies the schema, role/permission seed data, EF Core scaffolding, backend build and readiness health check. A separate messaging-validation job runs the outbox-to-RabbitMQ-to-inbox path against temporary MariaDB and RabbitMQ services.
-
-The CI service containers are only for automated testing. Local development continues to use the installed MariaDB Windows service, HeidiSQL and a locally installed or independently managed RabbitMQ server. Docker is not part of the local setup.
+The database CI job verifies the schema, role/permission seed data, EF Core scaffolding, backend build and readiness health check. A separate messaging-validation job tests the complete MariaDB outbox-to-worker-to-inbox path. GitHub-hosted CI may use temporary service containers; no container runtime is required on the local development computer.
 
 ## Data and security rules
 

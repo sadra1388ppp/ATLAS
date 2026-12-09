@@ -74,16 +74,26 @@ jobs:
       - name: Apply the SQL schema
         run: mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/001_initial_schema.sql
 
-      - name: Verify tables, relationships and seed data
+      - name: Verify tables, relationships, storage and seed data
         run: |
           TABLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='atlas' AND table_type='BASE TABLE'")
           FOREIGN_KEY_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='atlas' AND constraint_type='FOREIGN KEY'")
           ROLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM roles")
           PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM permissions")
+          BASELINE_MIGRATION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM schema_migrations WHERE version='001'")
+          INNODB_UTF8_TABLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='atlas' AND table_type='BASE TABLE' AND engine='InnoDB' AND table_collation LIKE 'utf8mb4%'")
+          ADMIN_PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.code='administrator'")
+          MANAGER_PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.code='manager'")
+          EMPLOYEE_PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.code='employee'")
           test "$TABLE_COUNT" -eq 15
           test "$FOREIGN_KEY_COUNT" -ge 20
           test "$ROLE_COUNT" -eq 3
           test "$PERMISSION_COUNT" -eq 14
+          test "$BASELINE_MIGRATION_COUNT" -eq 1
+          test "$INNODB_UTF8_TABLE_COUNT" -eq 15
+          test "$ADMIN_PERMISSION_COUNT" -eq 14
+          test "$MANAGER_PERMISSION_COUNT" -eq 8
+          test "$EMPLOYEE_PERMISSION_COUNT" -eq 5
 
       - name: Restore .NET tools
         run: dotnet tool restore
@@ -122,3 +132,8 @@ jobs:
 
       - name: Build backend with scaffolded model
         run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore
+
+      - name: Test MariaDB schema readiness against the live database
+        env:
+          ConnectionStrings__AtlasDatabase: Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=atlas_ci_root;
+        run: dotnet test Backend/tests/ATLAS.IntegrationTests/ATLAS.IntegrationTests.csproj --configuration Release --no-build --filter FullyQualifiedName~DatabaseSchemaHealthCheckTests

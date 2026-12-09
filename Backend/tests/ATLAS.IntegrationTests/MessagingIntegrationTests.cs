@@ -161,7 +161,11 @@ public sealed class MessagingIntegrationTests
                         (SELECT COUNT(*) FROM inbox_messages
                          WHERE consumer_name = 'ATLAS.Worker' AND message_id = @eventId),
                         (SELECT COUNT(*) FROM outbox_messages
-                         WHERE event_id = @eventId AND published_at_utc IS NOT NULL);
+                         WHERE event_id = @eventId AND published_at_utc IS NOT NULL),
+                        (SELECT attempt_count FROM outbox_messages
+                         WHERE event_id = @eventId),
+                        (SELECT last_error FROM outbox_messages
+                         WHERE event_id = @eventId);
                     """;
 
                 AddParameter(verifyCommand, "@userId", userId);
@@ -176,6 +180,15 @@ public sealed class MessagingIntegrationTests
                     var notificationCount = Convert.ToInt32(reader.GetValue(0));
                     var inboxCount = Convert.ToInt32(reader.GetValue(1));
                     var publishedOutboxCount = Convert.ToInt32(reader.GetValue(2));
+                    var outboxAttemptCount = reader.IsDBNull(3)
+                        ? -1
+                        : Convert.ToInt32(reader.GetValue(3));
+                    var outboxLastError = reader.IsDBNull(4)
+                        ? "none"
+                        : Convert.ToString(reader.GetValue(4)) ?? "unknown";
+
+                    lastDiagnostic =
+                        $"Notifications={notificationCount}, Inbox={inboxCount}, PublishedOutbox={publishedOutboxCount}, OutboxAttempts={outboxAttemptCount}, LastOutboxError={outboxLastError}";
 
                     processed =
                         notificationCount == 1 &&
@@ -193,7 +206,7 @@ public sealed class MessagingIntegrationTests
 
             Assert.True(
                 processed,
-                "The outbox event was not published, consumed and committed to the notification/inbox tables.");
+                $"The outbox event was not published, consumed and committed to the notification/inbox tables. {lastDiagnostic}");
         }
         finally
         {

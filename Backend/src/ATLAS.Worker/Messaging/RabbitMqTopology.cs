@@ -35,7 +35,7 @@ public sealed class RabbitMqTopology(IOptions<RabbitMqOptions> options)
             arguments: null,
             cancellationToken: cancellationToken);
 
-        var mainQueueArguments = new Dictionary<string, object>
+        var mainQueueArguments = new Dictionary<string, object?>
         {
             ["x-dead-letter-exchange"] = settings.DeadLetterExchangeName,
             ["x-dead-letter-routing-key"] = "events.poison"
@@ -83,7 +83,7 @@ public sealed class RabbitMqTopology(IOptions<RabbitMqOptions> options)
             var routingKey = $"{delaySeconds}s";
             var retryQueueName = $"{settings.RetryQueuePrefix}.{routingKey}";
 
-            var retryArguments = new Dictionary<string, object>
+            var retryArguments = new Dictionary<string, object?>
             {
                 ["x-message-ttl"] = checked(delaySeconds * 1000),
                 ["x-dead-letter-exchange"] = settings.ExchangeName,

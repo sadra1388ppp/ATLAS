@@ -143,6 +143,7 @@ public sealed class MessagingIntegrationTests
             }
 
             var processed = false;
+            var lastDiagnostic = "No verification query has run yet.";
             var deadline = DateTime.UtcNow.AddSeconds(25);
 
             while (DateTime.UtcNow < deadline && !cancellationToken.IsCancellationRequested)

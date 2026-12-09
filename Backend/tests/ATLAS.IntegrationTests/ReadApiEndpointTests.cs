@@ -25,7 +25,7 @@ public sealed class ReadApiEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var result = await response.Content.ReadFromJsonAsync<DashboardSummary>(
+        var result = await response.Content.ReadFromJsonAsync<DashboardMetrics>(
             TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
@@ -46,7 +46,7 @@ public sealed class ReadApiEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var result = await response.Content.ReadFromJsonAsync<PagedResult<UserSummary>>(
+        var result = await response.Content.ReadFromJsonAsync<PagedResult<UserDirectoryEntry>>(
             TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
@@ -69,7 +69,7 @@ public sealed class ReadApiEndpointTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var result = await response.Content.ReadFromJsonAsync<List<BranchSummary>>(
+        var result = await response.Content.ReadFromJsonAsync<List<BranchListItem>>(
             TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
@@ -84,59 +84,65 @@ public sealed class ReadApiEndpointTests
         {
             builder.ConfigureServices(services =>
             {
-                services.RemoveAll<IDashboardQueryService>();
-                services.RemoveAll<IUserDirectoryService>();
-                services.RemoveAll<IOrganizationQueryService>();
+                services.RemoveAll<IDashboardReadService>();
+                services.RemoveAll<IUserDirectoryReadService>();
+                services.RemoveAll<IBranchReadService>();
 
-                services.AddSingleton<IDashboardQueryService>(new FakeDashboardQueryService());
-                services.AddSingleton<IUserDirectoryService>(new FakeUserDirectoryService());
-                services.AddSingleton<IOrganizationQueryService>(new FakeOrganizationQueryService());
+                services.AddSingleton<IDashboardReadService>(new FakeDashboardReadService());
+                services.AddSingleton<IUserDirectoryReadService>(new FakeUserDirectoryReadService());
+                services.AddSingleton<IBranchReadService>(new FakeBranchReadService());
             });
         }
     }
 
-    private sealed class FakeDashboardQueryService : IDashboardQueryService
+    private sealed class FakeDashboardReadService : IDashboardReadService
     {
-        public Task<DashboardSummary> GetSummaryAsync(
+        public Task<DashboardMetrics> GetSummaryAsync(
             CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(new DashboardSummary(24, 18, 3, 11, 7, 9));
+            return Task.FromResult(new DashboardMetrics(24, 18, 3, 11, 7, 9));
         }
 
-        public Task<IReadOnlyList<RecentActivityItem>> GetRecentActivityAsync(
+        public Task<IReadOnlyList<RecentActivityEntry>> GetRecentActivityAsync(
             int take = 8,
             CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<RecentActivityItem> result = [];
+            IReadOnlyList<RecentActivityEntry> result = [];
             return Task.FromResult(result);
         }
     }
 
-    private sealed class FakeUserDirectoryService : IUserDirectoryService
+    private sealed class FakeUserDirectoryReadService : IUserDirectoryReadService
     {
-        public Task<PagedResult<UserSummary>> GetUsersAsync(
-            UserDirectoryQuery query,
+        public Task<PagedResult<UserDirectoryEntry>> GetUsersAsync(
+            UserDirectoryFilter filter,
             CancellationToken cancellationToken = default)
         {
-            var pageSize = Math.Clamp(query.PageSize, 1, 100);
-            IReadOnlyList<UserSummary> users =
+            var pageSize = Math.Clamp(filter.PageSize, 1, 100);
+            IReadOnlyList<UserDirectoryEntry> users =
             [
-                new UserSummary(12, "alex", "Alex Morgan", "alex@example.test", true, DateTime.UtcNow)
+                new UserDirectoryEntry(
+                    12,
+                    "alex",
+                    "Alex Morgan",
+                    "alex@example.test",
+                    true,
+                    DateTime.UtcNow)
             ];
 
             return Task.FromResult(
-                new PagedResult<UserSummary>(users, query.Page, pageSize, 47));
+                new PagedResult<UserDirectoryEntry>(users, filter.Page, pageSize, 47));
         }
     }
 
-    private sealed class FakeOrganizationQueryService : IOrganizationQueryService
+    private sealed class FakeBranchReadService : IBranchReadService
     {
-        public Task<IReadOnlyList<BranchSummary>> GetBranchesAsync(
+        public Task<IReadOnlyList<BranchListItem>> GetBranchesAsync(
             CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<BranchSummary> branches =
+            IReadOnlyList<BranchListItem> branches =
             [
-                new BranchSummary(1, "HQ", "Head Office", null, true, 4)
+                new BranchListItem(1, "HQ", "Head Office", null, true, 4)
             ];
 
             return Task.FromResult(branches);

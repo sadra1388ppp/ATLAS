@@ -44,7 +44,7 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="30" FontSize="18"/><TextBlock Text="Branches" VerticalAlignment="Center"/></StackPanel>
                     </ToggleButton>
                     <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsRequestsSelected, Mode=OneWay}" Command="{Binding ShowRequestsCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="30" FontSize="16"/><TextBlock Text="Requests" VerticalAlignment="Center"/><Border Background="#A65B52" CornerRadius="8" Padding="6,2" Margin="9,0,0,0"><TextBlock Text="18" FontSize="8" FontWeight="Bold" Foreground="White"/></Border></StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="30" FontSize="16"/><TextBlock Text="Requests" VerticalAlignment="Center"/><Border Background="#A65B52" CornerRadius="8" Padding="6,2" Margin="9,0,0,0"><TextBlock Text="{Binding OpenRequests}" FontSize="8" FontWeight="Bold" Foreground="White"/></Border></StackPanel>
                     </ToggleButton>
                     <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsTasksSelected, Mode=OneWay}" Command="{Binding ShowTasksCommand}">
                         <StackPanel Orientation="Horizontal"><TextBlock Text="✓" Width="30" FontSize="16"/><TextBlock Text="Tasks" VerticalAlignment="Center"/></StackPanel>

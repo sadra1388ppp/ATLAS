@@ -71,11 +71,19 @@ Terminal 1:
 dotnet run --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
 ```
 
-Terminal 2:
+Terminal 2 — Worker (using the same MariaDB connection string):
+
+```powershell
+dotnet run --project .\Backend\src\ATLAS.Worker\ATLAS.Worker.csproj
+```
+
+Terminal 3 — Desktop:
 
 ```powershell
 dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
 ```
+
+The Worker uses MariaDB as its queue. No RabbitMQ, Kafka, Redis or Docker installation is required.
 
 The API listens on http://127.0.0.1:5078 when launched with the supplied launch profile. Swagger is available at /swagger in Development. Liveness is available at /health/live; readiness includes the database check.
 

@@ -28,7 +28,7 @@ public sealed class MessagingIntegrationTests
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:AtlasDatabase"] = connectionString,
-                ["Database:ServerVersion"] = "11.4.0",
+                ["Database:ServerVersion"] = ServerVersion.AutoDetect(connectionString).ToString(),
                 ["Messaging:DatabaseQueue:BatchSize"] = "10",
                 ["Messaging:DatabaseQueue:PollIntervalMilliseconds"] = "100",
                 ["Messaging:DatabaseQueue:LeaseSeconds"] = "20",
@@ -36,7 +36,7 @@ public sealed class MessagingIntegrationTests
             }).Build();
 
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging => logging.AddConsole());
         services.AddInfrastructure(configuration);
         services.Configure<DatabaseQueueOptions>(configuration.GetSection("Messaging:DatabaseQueue"));
         services.AddSingleton<IIntegrationEventHandler, NotificationRequestedEventHandler>();

@@ -75,6 +75,7 @@ jobs:
         run: |
           mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/001_initial_schema.sql
           mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql
+          mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/003_upgrade_database_queue.sql
 
       - name: Verify tables, relationships, storage and seed data
         run: |
@@ -82,7 +83,7 @@ jobs:
           FOREIGN_KEY_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='atlas' AND constraint_type='FOREIGN KEY'")
           ROLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM roles")
           PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM permissions")
-          MIGRATION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM schema_migrations WHERE version IN ('001','002')")
+          MIGRATION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM schema_migrations WHERE version IN ('001','002','003')")
           INNODB_UTF8_TABLE_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='atlas' AND table_type='BASE TABLE' AND engine='InnoDB' AND table_collation LIKE 'utf8mb4%'")
           ADMIN_PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.code='administrator'")
           MANAGER_PERMISSION_COUNT=$(mariadb --host=127.0.0.1 --user=root --password=atlas_ci_root --batch --skip-column-names atlas -e "SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.code='manager'")
@@ -91,7 +92,7 @@ jobs:
           test "$FOREIGN_KEY_COUNT" -ge 20
           test "$ROLE_COUNT" -eq 3
           test "$PERMISSION_COUNT" -eq 14
-          test "$MIGRATION_COUNT" -eq 2
+          test "$MIGRATION_COUNT" -eq 3
           test "$INNODB_UTF8_TABLE_COUNT" -eq 17
           test "$ADMIN_PERMISSION_COUNT" -eq 14
           test "$MANAGER_PERMISSION_COUNT" -eq 8
@@ -158,18 +159,6 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
-      rabbitmq:
-        image: rabbitmq:4.4
-        env:
-          RABBITMQ_DEFAULT_USER: atlas_ci
-          RABBITMQ_DEFAULT_PASS: atlas_ci_pass
-        ports:
-          - 5672:5672
-        options: >-
-          --health-cmd="rabbitmq-diagnostics -q ping"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
 
     steps:
       - name: Checkout
@@ -189,12 +178,12 @@ jobs:
         run: |
           mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/001_initial_schema.sql
           mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql
+          mariadb --host=127.0.0.1 --port=3306 --user=root --password=atlas_ci_root atlas < Backend/database/migrations/003_upgrade_database_queue.sql
 
       - name: Restore backend
         run: dotnet restore Backend/ATLAS.sln
 
-      - name: Run RabbitMQ and outbox end-to-end test
+      - name: Run MariaDB database-queue end-to-end test
         env:
           ConnectionStrings__AtlasDatabase: Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=atlas_ci_root;
-          Messaging__RabbitMq__ConnectionUri: amqp://atlas_ci:atlas_ci_pass@127.0.0.1:5672/
         run: dotnet test Backend/tests/ATLAS.IntegrationTests/ATLAS.IntegrationTests.csproj --configuration Release --filter FullyQualifiedName~MessagingIntegrationTests

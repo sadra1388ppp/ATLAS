@@ -14,7 +14,7 @@ public static class DashboardEndpoints
         group.MapGet(
                 "/summary",
                 async (
-                    [FromServices] IDashboardQueryService dashboard,
+                    [FromServices] IDashboardReadService dashboard,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok(await dashboard.GetSummaryAsync(cancellationToken)))
             .WithName("GetDashboardSummary")
@@ -24,7 +24,7 @@ public static class DashboardEndpoints
                 "/recent-activity",
                 async (
                     int? take,
-                    [FromServices] IDashboardQueryService dashboard,
+                    [FromServices] IDashboardReadService dashboard,
                     CancellationToken cancellationToken) =>
                     TypedResults.Ok(await dashboard.GetRecentActivityAsync(
                         take ?? 8,

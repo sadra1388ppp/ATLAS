@@ -17,7 +17,7 @@ ATLAS uses a simple Database-First workflow.
 5. From the repository root run:
 
 ```powershell
-.\Backend\database\scripts\scaffold-db.ps1
+.\Backend\database\scripts\ScaffoldDatabase.ps1
 ```
 
 This generates the EF Core context and entity classes from MariaDB.

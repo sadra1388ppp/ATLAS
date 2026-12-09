@@ -102,13 +102,13 @@ ATLAS/
 │   │   ├── ATLAS.Application/
 │   │   ├── ATLAS.Domain/
 │   │   ├── ATLAS.Infrastructure/
-│   │   │   ├── Database/ (generated EF Core model)
-│   │   │   ├── Health/
-│   │   │   └── DependencyInjection.cs
+│   │   │   ├── Persistence/ (EF Core context and generated model)
+│   │   │   ├── ReadServices/
+│   │   │   ├── HealthChecks/
+│   │   │   └── InfrastructureServiceRegistration.cs
 │   │   ├── ATLAS.Worker/
 │   │   └── ATLAS.Contracts/
 │   └── tests/
-│       ├── ATLAS.UnitTests/
 │       ├── ATLAS.IntegrationTests/
 │       └── ATLAS.ArchitectureTests/
 ├── Frontend/
@@ -118,16 +118,14 @@ ATLAS/
 │       ├── Models/
 │       ├── Services/
 │       ├── ViewModels/
-│       ├── Views/
 │       ├── Resources/
 │       ├── App.xaml
 │       └── MainWindow.xaml
-├── Infrastructure/
-│   ├── messaging/
-│   └── observability/
 ├── docs/
 │   ├── architecture/
-│   └── development/
+│   ├── database/
+│   ├── development/
+│   └── infrastructure/ (messaging and observability plans)
 ├── .github/workflows/
 ├── .config/
 ├── Directory.Build.props
@@ -232,7 +230,7 @@ The Desktop project must have zero ProjectReference entries to Backend projects.
 - The database is Database-First: SQL scripts are the schema source of truth.
 - SQL migrations live in Backend/database/migrations and are applied in order.
 - A simple schema_migrations table records which scripts have been applied.
-- EF Core 10 classes are generated from MariaDB by the scaffold-db.ps1 script.
+- EF Core 10 classes are generated from MariaDB by the ScaffoldDatabase.ps1 script.
 - Do not use EF Core migrations, EnsureCreated or EnsureDeleted.
 - The first version uses one organization per ATLAS installation, with branches and departments inside it.
 - Primary keys use auto-incrementing BIGINT values.
@@ -270,7 +268,7 @@ Kafka remains deferred.
 - Grafana hosts operational dashboards.
 - Health endpoints distinguish process liveness from dependency readiness.
 
-The collector, Prometheus scrape configuration and Grafana provisioning are added as an explicit observability deployment increment.
+The collector, Prometheus scrape configuration and Grafana provisioning are documented under `docs/infrastructure/OBSERVABILITY.md` and added as an explicit deployment increment.
 
 ## 11. API conventions
 
@@ -293,7 +291,7 @@ The collector, Prometheus scrape configuration and Grafana provisioning are adde
 
 ## 13. Testing strategy
 
-- Unit tests cover Domain invariants and Application use cases.
+- Add a unit-test project when the first Domain invariants or Application use cases are implemented; do not keep an empty test project.
 - Integration tests cover API behavior and actual MariaDB persistence.
 - Architecture tests enforce project-reference boundaries, including the Desktop isolation rule.
 - End-to-end tests validate the important user workflows through the HTTP API.

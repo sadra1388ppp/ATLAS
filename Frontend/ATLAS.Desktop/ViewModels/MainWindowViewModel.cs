@@ -72,9 +72,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public ICommand PreviousUserPageCommand { get; }
     public ICommand NextUserPageCommand { get; }
 
-    public ObservableCollection<RecentActivityItem> RecentActivities { get; } = [];
+    public ObservableCollection<RecentActivityEntry> RecentActivities { get; } = [];
     public ObservableCollection<UserListItem> Users { get; } = [];
-    public ObservableCollection<BranchItem> Branches { get; } = [];
+    public ObservableCollection<BranchListItem> Branches { get; } = [];
 
     public long TotalUsers { get; private set; }
     public long ActiveUsers { get; private set; }

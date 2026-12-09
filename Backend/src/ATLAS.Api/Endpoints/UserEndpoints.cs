@@ -15,17 +15,17 @@ public static class UserEndpoints
                     int? pageSize,
                     string? search,
                     bool? isActive,
-                    [FromServices] IUserDirectoryService userDirectory,
+                    [FromServices] IUserDirectoryReadService userDirectory,
                     CancellationToken cancellationToken) =>
                 {
-                    var query = new UserDirectoryQuery(
+                    var filter = new UserDirectoryFilter(
                         page ?? 1,
                         pageSize ?? 25,
                         search,
                         isActive);
 
                     var result = await userDirectory.GetUsersAsync(
-                        query,
+                        filter,
                         cancellationToken);
 
                     return TypedResults.Ok(result);

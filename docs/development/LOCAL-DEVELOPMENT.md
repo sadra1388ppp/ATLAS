@@ -51,10 +51,10 @@ $env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atl
 Run this after the SQL schema has been applied:
 
 ```powershell
-.\Backend\database\scripts\scaffold-db.ps1
+.\Backend\database\scripts\ScaffoldDatabase.ps1
 ```
 
-This reads the real MariaDB schema and generates AtlasDbContext and entity classes under ATLAS.Infrastructure/Database. It does not change the database.
+This reads the real MariaDB schema and generates AtlasDbContext and entity classes under ATLAS.Infrastructure/Persistence. It does not change the database.
 
 ## Run API and Desktop
 
@@ -83,7 +83,7 @@ dotnet test .\Backend\ATLAS.sln
 - Add a new numbered SQL file in Backend/database/migrations.
 - Run the new SQL file in HeidiSQL.
 - Insert its version into schema_migrations at the end of the script.
-- Run scaffold-db.ps1 again.
+- Run ScaffoldDatabase.ps1 again.
 - Build and test the backend.
 
 Never edit a migration that has already been applied. Do not use EF Core migrations or EnsureCreated; SQL is the only schema source of truth.

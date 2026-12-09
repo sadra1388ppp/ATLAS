@@ -23,24 +23,24 @@ public sealed class ApiDataService : IDisposable
         };
     }
 
-    public async Task<DashboardSummary> GetDashboardSummaryAsync(
+    public async Task<DashboardMetrics> GetDashboardMetricsAsync(
         CancellationToken cancellationToken = default)
     {
-        return await GetRequiredAsync<DashboardSummary>(
+        return await GetRequiredAsync<DashboardMetrics>(
             "api/v1/dashboard/summary",
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<RecentActivityItem>> GetRecentActivityAsync(
+    public async Task<IReadOnlyList<RecentActivityEntry>> GetRecentActivityAsync(
         int take = 8,
         CancellationToken cancellationToken = default)
     {
-        return await GetRequiredAsync<List<RecentActivityItem>>(
+        return await GetRequiredAsync<List<RecentActivityEntry>>(
             $"api/v1/dashboard/recent-activity?take={Math.Clamp(take, 1, 25)}",
             cancellationToken);
     }
 
-    public async Task<UserPage> GetUsersAsync(
+    public async Task<PagedUserList> GetUsersAsync(
         int page = 1,
         int pageSize = 25,
         string? search = null,
@@ -63,15 +63,15 @@ public sealed class ApiDataService : IDisposable
             query.Add($"isActive={isActive.Value.ToString().ToLowerInvariant()}");
         }
 
-        return await GetRequiredAsync<UserPage>(
+        return await GetRequiredAsync<PagedUserList>(
             $"api/v1/users?{string.Join("&", query)}",
             cancellationToken);
     }
 
-    public async Task<IReadOnlyList<BranchItem>> GetBranchesAsync(
+    public async Task<IReadOnlyList<BranchListItem>> GetBranchesAsync(
         CancellationToken cancellationToken = default)
     {
-        return await GetRequiredAsync<List<BranchItem>>(
+        return await GetRequiredAsync<List<BranchListItem>>(
             "api/v1/organization/branches",
             cancellationToken);
     }

@@ -14,9 +14,9 @@ public static class OrganizationEndpoints
         group.MapGet(
                 "/branches",
                 async (
-                    [FromServices] IOrganizationQueryService organization,
+                    [FromServices] IBranchReadService branches,
                     CancellationToken cancellationToken) =>
-                    TypedResults.Ok(await organization.GetBranchesAsync(cancellationToken)))
+                    TypedResults.Ok(await branches.GetBranchesAsync(cancellationToken)))
             .WithName("GetBranches")
             .WithSummary("Returns branches with their active department counts.");
 

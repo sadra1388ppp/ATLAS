@@ -12,7 +12,7 @@ ATLAS uses MariaDB and the team wants the database structure to be explicit, eas
 - Numbered SQL scripts in Backend/database/migrations are the only source of truth for the schema.
 - The schema is applied to MariaDB directly.
 - The schema_migrations table records applied script versions.
-- EF Core 10 models are generated from the existing database by the checked-in scaffold-db.ps1 script.
+- EF Core 10 models are generated from the existing database by the checked-in ScaffoldDatabase.ps1 script.
 - EF Core migrations, EnsureCreated and EnsureDeleted are not used.
 
 ## Consequences

@@ -11,17 +11,28 @@ Use explicit layer names:
 - ATLAS.Contracts
 - ATLAS.Desktop
 
-## Files
+## C# files
 
-- One primary type per C# file.
-- The file name must match the primary type.
-- Use descriptive names such as `DatabaseHealthCheck.cs`, `AtlasDbContext.cs` and `ApiConnectionService.cs`.
-- Avoid vague names such as `Helper.cs`, `Manager.cs`, `Utility.cs` and `Data.cs`.
+- Keep one primary type per file.
+- Match the file name to the primary type exactly.
+- Name services by the capability they read or perform: `DashboardReadService.cs`, `BranchReadService.cs` and `UserDirectoryReadService.cs`.
+- Name interfaces after the capability they represent: `IDashboardReadService.cs` and `IBranchReadService.cs`.
+- Use complete names for data types: `DashboardMetrics.cs`, `BranchListItem.cs` and `UserDirectoryEntry.cs`.
+- Avoid vague names such as `Helper.cs`, `Manager.cs`, `Utility.cs`, `Data.cs`, `Item.cs` and `Summary.cs`.
+- Do not add empty assembly-marker classes or placeholder types.
 
-## Folders
+## Backend folders
 
-Organize by responsibility first. When business modules are agreed, organize their code within each layer by the module's capability. Do not put unrelated files into a broad catch-all folder.
+Organize Infrastructure by technical responsibility:
+- `Persistence/` — EF Core context, design-time factory and generated database entities.
+- `ReadServices/` — database-backed read implementations.
+- `HealthChecks/` — readiness and dependency health checks.
+- `InfrastructureServiceRegistration.cs` — dependency-injection registration.
 
-## Dependencies
+Keep SQL schema migrations under `Backend/database/migrations/`. Do not create an EF Core `Migrations/` folder; SQL is the schema source of truth.
 
-Add a project reference only when it is permitted by the architecture dependency matrix. Desktop must never reference Backend projects.
+## Folders and dependencies
+
+Organize Application by capability, then keep the implementation in the matching Infrastructure read-service area. Do not create broad catch-all folders.
+
+Add project references only when permitted by the architecture dependency matrix. Desktop must never reference Backend projects or access MariaDB directly.

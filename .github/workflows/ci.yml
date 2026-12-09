@@ -99,10 +99,10 @@ jobs:
             --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj \
             --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj \
             --context AtlasDbContext \
-            --context-dir Database \
-            --output-dir Database/Entities \
-            --context-namespace ATLAS.Infrastructure.Database \
-            --namespace ATLAS.Infrastructure.Database.Entities \
+            --context-dir Persistence \
+            --output-dir Persistence/Entities \
+            --context-namespace ATLAS.Infrastructure.Persistence \
+            --namespace ATLAS.Infrastructure.Persistence.Entities \
             --table users \
             --table roles \
             --table permissions \

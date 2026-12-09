@@ -27,9 +27,9 @@ The current people and organization endpoints are read-only. User creation, acce
 
 | Path | Purpose |
 |---|---|
-| Backend/ | Backend solution, source projects, database scripts and tests |
+| Backend/ | Backend launcher, solution, source projects, database scripts and tests |
 | Frontend/ | Independent WPF desktop solution |
-| Infrastructure/ | Future messaging and observability configuration |
+| docs/infrastructure/ | Messaging and observability plans |
 | docs/ | Architecture decisions and development guidance |
 
 ## API surface
@@ -90,7 +90,7 @@ $env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atl
 6. Generate the EF Core classes from the database:
 
 ```powershell
-.\Backend\database\scripts\scaffold-db.ps1
+.\Backend\database\scripts\ScaffoldDatabase.ps1
 ```
 
 7. Start the API:

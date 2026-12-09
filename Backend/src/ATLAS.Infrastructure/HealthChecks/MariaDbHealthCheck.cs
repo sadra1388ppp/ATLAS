@@ -39,7 +39,7 @@ public sealed class MariaDbHealthCheck(
             (
                 SELECT COUNT(*)
                 FROM schema_migrations
-                WHERE version IN ('001', '002')
+                WHERE version IN ('001', '002', '003')
             ) AS required_migration_count,
             (
                 SELECT COUNT(*)
@@ -105,10 +105,10 @@ public sealed class MariaDbHealthCheck(
                     $"MariaDB schema is incomplete. Expected {RequiredTableCount} required tables, found {requiredTableCount}.");
             }
 
-            if (requiredMigrationCount != 2)
+            if (requiredMigrationCount != 3)
             {
                 return HealthCheckResult.Unhealthy(
-                    "ATLAS database migrations 001 and 002 must both be recorded.");
+                    "ATLAS database migrations 001, 002, and 003 must all be recorded.");
             }
 
             if (storageReadyTableCount != RequiredTableCount)
@@ -118,7 +118,7 @@ public sealed class MariaDbHealthCheck(
             }
 
             return HealthCheckResult.Healthy(
-                "MariaDB is reachable and the ATLAS schema, including messaging persistence, is valid.");
+                "MariaDB is reachable and the ATLAS schema, including the database-backed queue, is valid.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

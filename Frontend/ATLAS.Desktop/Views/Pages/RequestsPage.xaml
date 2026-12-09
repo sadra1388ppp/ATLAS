@@ -14,7 +14,7 @@
    <DataGrid ItemsSource="{Binding Requests}" AutoGenerateColumns="False" CanUserResizeRows="False">
     <DataGrid.Columns>
      <DataGridTextColumn Header="REFERENCE" Binding="{Binding Id}" Width="105"/>
-     <DataGridTemplateColumn Header="REQUEST" Width="2*"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{Binding Category}" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn>
+     <DataGridTemplateColumn Header="REQUEST" Width="2*"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Title}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/><TextBlock Text="{Binding Category}" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
      <DataGridTextColumn Header="REQUESTER" Binding="{Binding Requester}" Width="1.1*"/>
      <DataGridTextColumn Header="DEPARTMENT" Binding="{Binding Department}" Width="1.1*"/>
      <DataGridTextColumn Header="SUBMITTED" Binding="{Binding Submitted}" Width="1.1*"/>

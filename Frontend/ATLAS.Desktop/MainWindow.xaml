@@ -12,73 +12,211 @@
         Loaded="Window_Loaded">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="252"/>
+            <ColumnDefinition Width="270"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
+        <!-- Application navigation -->
         <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
-                BorderBrush="#24384B" BorderThickness="0,0,1,0">
-            <DockPanel Margin="17,22,17,18" LastChildFill="True">
-                <StackPanel DockPanel.Dock="Top">
-                    <Grid Margin="5,2,5,34">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Border Width="35" Height="35" CornerRadius="10" Background="{DynamicResource AccentBrush}">
-                            <TextBlock Text="A" FontSize="21" FontWeight="Bold" Foreground="White"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="ATLAS" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF"/>
-                            <TextBlock Text="ORGANIZATION SUITE" FontSize="7" FontWeight="Bold"
-                                       Foreground="#8FA5B9" Margin="1,2,0,0"/>
-                        </StackPanel>
-                    </Grid>
+                BorderBrush="#26394C" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16,20,16,16" LastChildFill="True">
 
-                    <TextBlock Text="WORKSPACE" Style="{StaticResource NavSectionLabelStyle}"/>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsDashboardSelected, Mode=OneWay}" Command="{Binding ShowDashboardCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="▦" Width="30" FontSize="17"/><TextBlock Text="Overview" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsUsersSelected, Mode=OneWay}" Command="{Binding ShowUsersCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="♙" Width="30" FontSize="18"/><TextBlock Text="People" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsBranchesSelected, Mode=OneWay}" Command="{Binding ShowBranchesCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="30" FontSize="18"/><TextBlock Text="Branches" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsRequestsSelected, Mode=OneWay}" Command="{Binding ShowRequestsCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="30" FontSize="16"/><TextBlock Text="Requests" VerticalAlignment="Center"/><Border Background="#A65B52" CornerRadius="8" Padding="6,2" Margin="9,0,0,0"><TextBlock Text="{Binding OpenRequests}" FontSize="8" FontWeight="Bold" Foreground="White"/></Border></StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsTasksSelected, Mode=OneWay}" Command="{Binding ShowTasksCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="✓" Width="30" FontSize="16"/><TextBlock Text="Tasks" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-
-                    <TextBlock Text="INSIGHTS" Style="{StaticResource NavSectionLabelStyle}" Margin="11,25,0,8"/>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsNotificationsSelected, Mode=OneWay}" Command="{Binding ShowNotificationsCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="◉" Width="30" FontSize="16"/><TextBlock Text="Notifications" VerticalAlignment="Center"/><Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" Margin="10,0,0,0"/></StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsReportsSelected, Mode=OneWay}" Command="{Binding ShowReportsCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="▥" Width="30" FontSize="17"/><TextBlock Text="Reports" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-                </StackPanel>
-
-                <StackPanel DockPanel.Dock="Bottom">
-                    <Border Height="1" Background="#34495B" Margin="3,0,3,14"/>
-                    <ToggleButton Style="{StaticResource NavToggleStyle}" IsChecked="{Binding IsSettingsSelected, Mode=OneWay}" Command="{Binding ShowSettingsCommand}">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Width="30" FontSize="17"/><TextBlock Text="Settings" VerticalAlignment="Center"/></StackPanel>
-                    </ToggleButton>
-                    <Border Background="#1E3449" CornerRadius="11" Padding="11" Margin="2,15,2,0">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="PREVIEW WORKSPACE" FontSize="8" FontWeight="Bold" Foreground="#C5D3DF"/>
-                            </StackPanel>
-                            <TextBlock Text="Sample data · API later" FontSize="9" Foreground="#91A6B8" Margin="15,6,0,0"/>
-                        </StackPanel>
+                <!-- Brand -->
+                <Grid DockPanel.Dock="Top" Margin="5,2,5,24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="46"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="12"
+                            Background="{DynamicResource AccentBrush}">
+                        <Grid>
+                            <TextBlock Text="A" FontSize="25" FontWeight="Bold"
+                                       Foreground="White" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                            <Border Width="7" Height="7" CornerRadius="4"
+                                    Background="#BDE8DD" HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom" Margin="0,0,5,5"/>
+                        </Grid>
                     </Border>
-                    <Grid Margin="5,19,5,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Width="30" Height="30" CornerRadius="10" Background="#35536C"><TextBlock Text="OP" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                        <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="Operations Team" FontSize="9" FontWeight="SemiBold" Foreground="White"/><TextBlock Text="Workspace admin" FontSize="8" Foreground="#91A6B8" Margin="0,2,0,0"/></StackPanel>
-                        <TextBlock Grid.Column="2" Text="···" FontSize="15" Foreground="#AFC0CE" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ATLAS" FontSize="20" FontWeight="Bold"
+                                   Foreground="#FFFFFF" CharacterSpacing="90"/>
+                        <TextBlock Text="OPERATIONS PLATFORM" FontSize="8"
+                                   FontWeight="SemiBold" Foreground="#8FA5B9"
+                                   Margin="1,3,0,0" CharacterSpacing="55"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Workspace selector -->
+                <Border DockPanel.Dock="Top" Background="#1B3044"
+                        BorderBrush="#2B4257" BorderThickness="1"
+                        CornerRadius="11" Padding="11" Margin="1,0,1,24">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="27" Height="27" CornerRadius="8" Background="#31536A">
+                            <TextBlock Text="W" FontSize="11" FontWeight="Bold"
+                                       Foreground="#EAF3F8" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="WORKSPACE" FontSize="7.5"
+                                       FontWeight="Bold" Foreground="#8FA5B9"
+                                       CharacterSpacing="60"/>
+                            <TextBlock Text="Main organization" FontSize="10"
+                                       FontWeight="SemiBold" Foreground="#F3F6F9"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="⌄" FontSize="14"
+                                   Foreground="#AFC0CE" VerticalAlignment="Center"/>
                     </Grid>
+                </Border>
+
+                <!-- Navigation -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              DockPanel.Dock="Top">
+                    <StackPanel>
+                        <TextBlock Text="GENERAL" Style="{StaticResource NavSectionLabelStyle}"/>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsDashboardSelected, Mode=OneWay}"
+                                      Command="{Binding ShowDashboardCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Overview" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsUsersSelected, Mode=OneWay}"
+                                      Command="{Binding ShowUsersCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="People" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsBranchesSelected, Mode=OneWay}"
+                                      Command="{Binding ShowBranchesCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Branches" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsRequestsSelected, Mode=OneWay}"
+                                      Command="{Binding ShowRequestsCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Requests" VerticalAlignment="Center"/>
+                                <Border Grid.Column="2" Background="#754B49" CornerRadius="7"
+                                        Padding="7,3" VerticalAlignment="Center" Margin="5,0,0,0">
+                                    <TextBlock Text="{Binding OpenRequests}" FontSize="9"
+                                               FontWeight="Bold" Foreground="#FFE9E6"/>
+                                </Border>
+                            </Grid>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsTasksSelected, Mode=OneWay}"
+                                      Command="{Binding ShowTasksCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE73A;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Tasks" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+
+                        <TextBlock Text="MONITORING" Style="{StaticResource NavSectionLabelStyle}"
+                                   Margin="11,25,0,8"/>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsNotificationsSelected, Mode=OneWay}"
+                                      Command="{Binding ShowNotificationsCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Notifications" VerticalAlignment="Center"/>
+                                <Ellipse Grid.Column="2" Width="6" Height="6"
+                                         Fill="{DynamicResource AccentBrush}" Margin="6,0,4,0"
+                                         VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+                        <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                      IsChecked="{Binding IsReportsSelected, Mode=OneWay}"
+                                      Command="{Binding ShowReportsCommand}">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                    <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                               Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="Reports" VerticalAlignment="Center"/>
+                            </Grid>
+                        </ToggleButton>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Bottom utilities and profile -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border Height="1" Background="#30465A" Margin="3,0,3,13"/>
+                    <ToggleButton Style="{StaticResource NavToggleStyle}"
+                                  IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
+                                  Command="{Binding ShowSettingsCommand}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Width="30" Height="30" CornerRadius="8" Background="#263D50">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                           Foreground="#B8C9D7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="Settings" VerticalAlignment="Center"/>
+                        </Grid>
+                    </ToggleButton>
+                    <Border Background="#1B3044" BorderBrush="#2B4257"
+                            BorderThickness="1" CornerRadius="12" Padding="10"
+                            Margin="1,13,1,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Border Width="30" Height="30" CornerRadius="9" Background="#31536A">
+                                <TextBlock Text="OP" FontSize="9" FontWeight="Bold"
+                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Operations Team" FontSize="9.5"
+                                           FontWeight="SemiBold" Foreground="#F3F6F9"/>
+                                <TextBlock Text="Workspace admin" FontSize="8"
+                                           Foreground="#91A6B8" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="···" FontSize="15"
+                                       Foreground="#AFC0CE" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="ATLAS  •  PREVIEW" FontSize="7.5"
+                               FontWeight="SemiBold" Foreground="#71889C"
+                               HorizontalAlignment="Center" CharacterSpacing="65"
+                               Margin="0,0,0,2"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -103,7 +241,6 @@
                     </Border>
                 </StackPanel>
             </Grid>
-
             <Grid Grid.Row="1">
                 <pages:OverviewPage Visibility="{Binding IsDashboardVisible, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                 <pages:PeoplePage Visibility="{Binding IsUsersVisible, Converter={StaticResource BooleanToVisibilityConverter}}"/>

@@ -48,9 +48,9 @@ public sealed class OutboxWriter(AtlasDbContext dbContext) : IOutboxWriter
         command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO outbox_messages
-                (event_id, event_type, payload, occurred_at_utc)
+                (event_id, event_type, payload, occurred_at_utc, next_attempt_at_utc)
             VALUES
-                (@eventId, @eventType, @payload, @occurredAtUtc);
+                (@eventId, @eventType, @payload, @occurredAtUtc, UTC_TIMESTAMP(6));
             """;
 
         AddParameter(command, "@eventId", integrationEvent.EventId.ToString("D"));

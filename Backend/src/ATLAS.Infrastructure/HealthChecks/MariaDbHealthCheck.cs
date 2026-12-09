@@ -39,7 +39,7 @@ public sealed class MariaDbHealthCheck(
             (
                 SELECT COUNT(*)
                 FROM schema_migrations
-                WHERE version IN ('001', '002', '003')
+                WHERE version IN ('001', '002', '003', '004')
             ) AS required_migration_count,
             (
                 SELECT COUNT(*)
@@ -102,13 +102,13 @@ public sealed class MariaDbHealthCheck(
             if (requiredTableCount != RequiredTableCount)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableCount}; recorded migrations: {requiredMigrationCount}/3; storage-ready tables: {storageReadyTableCount}/{RequiredTableCount}.");
+                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableCount}; recorded migrations: {requiredMigrationCount}/4; storage-ready tables: {storageReadyTableCount}/{RequiredTableCount}.");
             }
 
-            if (requiredMigrationCount != 3)
+            if (requiredMigrationCount != 4)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"ATLAS database migrations are incomplete. Recorded required migrations: {requiredMigrationCount}/3.");
+                    $"ATLAS database migrations are incomplete. Recorded required migrations: {requiredMigrationCount}/4.");
             }
 
             if (storageReadyTableCount != RequiredTableCount)

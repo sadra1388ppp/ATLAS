@@ -4,6 +4,7 @@ using ATLAS.Infrastructure;
 using ATLAS.Infrastructure.Persistence;
 using ATLAS.Worker.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

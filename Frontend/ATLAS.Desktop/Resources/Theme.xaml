@@ -50,29 +50,32 @@
     </Style>
 
     <Style x:Key="NavToggleStyle" TargetType="ToggleButton">
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Margin" Value="0,3" />
-        <Setter Property="Padding" Value="13,0" />
-        <Setter Property="Foreground" Value="#B8C5D2" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Padding" Value="8,0" />
+        <Setter Property="Foreground" Value="#C0CCD7" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid>
                         <Border x:Name="ButtonBackground"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="9" />
+                                CornerRadius="10" />
                         <Border x:Name="SelectionMark" Width="3"
-                                Margin="0,9,0,9" HorizontalAlignment="Left"
+                                Margin="0,10,0,10" HorizontalAlignment="Left"
                                 Background="{DynamicResource AccentBrush}"
                                 CornerRadius="2" Visibility="Collapsed" />
                         <ContentPresenter Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="Center"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           RecognizesAccessKey="True" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -110,17 +113,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ButtonBorder"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="8"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
+                    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                            CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Background"
-                                    Value="{DynamicResource AccentHoverBrush}" />
+                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82" />
@@ -146,21 +145,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ButtonBorder"
-                            Background="{TemplateBinding Background}"
+                    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
+                            CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Background"
-                                    Value="{DynamicResource CanvasBrush}" />
-                            <Setter TargetName="ButtonBorder" Property="BorderBrush"
-                                    Value="{DynamicResource AccentBrush}" />
+                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource CanvasBrush}" />
+                            <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82" />
@@ -185,20 +179,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ChoiceBorder"
-                            Background="{TemplateBinding Background}"
+                    <Border x:Name="ChoiceBorder" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="10"
-                            Padding="{TemplateBinding Padding}">
+                            CornerRadius="10" Padding="{TemplateBinding Padding}">
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ChoiceBorder" Property="BorderBrush"
-                                    Value="{DynamicResource AccentBrush}" />
-                            <Setter TargetName="ChoiceBorder" Property="Background"
-                                    Value="{DynamicResource CanvasBrush}" />
+                            <Setter TargetName="ChoiceBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            <Setter TargetName="ChoiceBorder" Property="Background" Value="{DynamicResource CanvasBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="ChoiceBorder" Property="Opacity" Value="0.84" />
@@ -315,6 +305,7 @@
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="#71889C"/>
         <Setter Property="Margin" Value="11,0,0,8"/>
+        <Setter Property="CharacterSpacing" Value="65"/>
     </Style>
     <Style TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>

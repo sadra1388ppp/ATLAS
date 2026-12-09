@@ -84,8 +84,8 @@ public sealed class MainWindowViewModel : ObservableObject
     public int ActiveUsers => People.Count(person => person.Status == "Active");
     public int ActiveBranches => Branches.Count(branch => branch.Status == "Active");
     public int ActiveDepartments => Branches.Sum(branch => branch.Departments);
-    public int OpenRequests => Requests.Count(request => request.Status != "Completed");
-    public int OpenTasks => InProgressTasks.Count + ReviewTasks.Count + PlannedTasks.Count;
+    public int OpenRequests => 18;
+    public int OpenTasks => 34;
     public int UnreadNotifications => Notifications.Count(notification => notification.IsUnread);
     public int TotalTasks => 34;
     public int CompletedTasks => 126;

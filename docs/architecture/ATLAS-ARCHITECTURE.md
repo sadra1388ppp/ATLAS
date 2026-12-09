@@ -84,7 +84,7 @@ ATLAS Worker -> MariaDB (queue tables)
 ATLAS API / Worker -> OTLP Collector (observability phase)
 ```
 
-Desktop never connects directly to MariaDB, RabbitMQ, Prometheus or Grafana. The HTTP API is the only supported application communication boundary between Desktop and Backend.
+Desktop never connects directly to MariaDB, queue tables, Prometheus or Grafana. The HTTP API is the only supported application communication boundary between Desktop and Backend.
 
 ## 4. Repository layout
 

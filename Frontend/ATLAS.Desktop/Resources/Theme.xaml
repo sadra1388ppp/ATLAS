@@ -305,7 +305,6 @@
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="#71889C"/>
         <Setter Property="Margin" Value="11,0,0,8"/>
-        <Setter Property="CharacterSpacing" Value="65"/>
     </Style>
     <Style TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>

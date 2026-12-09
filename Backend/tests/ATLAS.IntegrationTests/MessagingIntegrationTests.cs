@@ -1,15 +1,12 @@
-using System.Collections.Concurrent;
-using System.Data.Common;
 using ATLAS.Application.Messaging;
 using ATLAS.Contracts.Messaging;
 using ATLAS.Infrastructure;
 using ATLAS.Infrastructure.Persistence;
 using ATLAS.Worker.Messaging;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -17,322 +14,129 @@ namespace ATLAS.IntegrationTests;
 public sealed class MessagingIntegrationTests
 {
     [Fact]
-    public async Task Outbox_event_is_published_consumed_and_handled_transactionally()
+    public async Task Database_queue_worker_processes_outbox_event_idempotently()
     {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase");
-        var rabbitMqUri =
-            Environment.GetEnvironmentVariable("Messaging__RabbitMq__ConnectionUri");
-
-        // The regular build job has no service containers. The dedicated messaging CI job
-        // supplies both real services and executes this end-to-end test.
-        if (string.IsNullOrWhiteSpace(connectionString) ||
-            string.IsNullOrWhiteSpace(rabbitMqUri))
-        {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase");
+        if (string.IsNullOrWhiteSpace(connectionString))
             return;
-        }
 
-        var uniqueId = Guid.NewGuid().ToString("N");
+        var unique = Guid.NewGuid().ToString("N");
         var eventId = Guid.NewGuid();
-        var notificationTitle = $"ATLAS integration test {uniqueId}";
+        var title = $"ATLAS queue test {unique}";
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:AtlasDatabase"] = connectionString,
+                ["Database:ServerVersion"] = "11.4.0",
+                ["Messaging:DatabaseQueue:BatchSize"] = "10",
+                ["Messaging:DatabaseQueue:PollIntervalMilliseconds"] = "100",
+                ["Messaging:DatabaseQueue:LeaseSeconds"] = "20",
+                ["Messaging:DatabaseQueue:MaxAttempts"] = "3"
+            }).Build();
 
-        var configurationValues = new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:AtlasDatabase"] = connectionString,
-            ["Database:ServerVersion"] = "11.4.0",
-            ["Messaging:RabbitMq:ConnectionUri"] = rabbitMqUri,
-            ["Messaging:RabbitMq:QueueName"] = $"atlas.it.events.{uniqueId}",
-            ["Messaging:RabbitMq:RetryQueuePrefix"] = $"atlas.it.retry.{uniqueId}",
-            ["Messaging:RabbitMq:DeadLetterQueueName"] = $"atlas.it.dead.{uniqueId}",
-            ["Messaging:RabbitMq:PrefetchCount"] = "2",
-            ["Messaging:RabbitMq:MaxDeliveryAttempts"] = "3",
-            ["Messaging:RabbitMq:RetryDelaysSeconds:0"] = "1",
-            ["Messaging:RabbitMq:RetryDelaysSeconds:1"] = "2",
-            ["Messaging:RabbitMq:RetryDelaysSeconds:2"] = "3",
-            ["Messaging:RabbitMq:OutboxBatchSize"] = "10",
-            ["Messaging:RabbitMq:OutboxPollIntervalMilliseconds"] = "150",
-            ["Messaging:RabbitMq:OutboxLeaseSeconds"] = "20"
-        };
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(configurationValues)
-            .Build();
-
-        var workerLogs = new ConcurrentQueue<string>();
         var services = new ServiceCollection();
-        services.AddLogging(logging =>
-        {
-            logging.SetMinimumLevel(LogLevel.Debug);
-            logging.AddProvider(new RecordingLoggerProvider(workerLogs));
-        });
+        services.AddLogging();
         services.AddInfrastructure(configuration);
-        services.Configure<RabbitMqOptions>(
-            configuration.GetSection("Messaging:RabbitMq"));
-
-        services.AddSingleton<RabbitMqConnectionProvider>();
-        services.AddSingleton<RabbitMqTopology>();
-        services.AddSingleton<IRabbitMqPublisher, RabbitMqEventPublisher>();
+        services.Configure<DatabaseQueueOptions>(configuration.GetSection("Messaging:DatabaseQueue"));
         services.AddSingleton<IIntegrationEventHandler, NotificationRequestedEventHandler>();
         services.AddSingleton<IntegrationEventDispatcher>();
-        services.AddSingleton<OutboxPublisherService>();
-        services.AddSingleton<RabbitMqConsumerService>();
+        services.AddSingleton<DatabaseQueueWorkerService>();
 
-        await using var serviceProvider = services.BuildServiceProvider();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
-        var cancellationToken = timeout.Token;
-
-        var consumer = serviceProvider.GetRequiredService<RabbitMqConsumerService>();
-        var outboxPublisher = serviceProvider.GetRequiredService<OutboxPublisherService>();
-        var contextFactory =
-            serviceProvider.GetRequiredService<IDbContextFactory<AtlasDbContext>>();
-
+        await using var provider = services.BuildServiceProvider();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var token = timeout.Token;
+        var worker = provider.GetRequiredService<DatabaseQueueWorkerService>();
+        var contextFactory = provider.GetRequiredService<IDbContextFactory<AtlasDbContext>>();
         long userId = 0;
-        var consumerStarted = false;
-        var outboxStarted = false;
+        var started = false;
 
         try
         {
-            await consumer.StartAsync(cancellationToken);
-            consumerStarted = true;
-
-            await outboxPublisher.StartAsync(cancellationToken);
-            outboxStarted = true;
-
-            using (var scope = serviceProvider.CreateScope())
+            using (var scope = provider.CreateScope())
             {
-                var dbContext = scope.ServiceProvider.GetRequiredService<AtlasDbContext>();
-                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-                var outboxWriter = scope.ServiceProvider.GetRequiredService<IOutboxWriter>();
-
-                await unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
+                var db = scope.ServiceProvider.GetRequiredService<AtlasDbContext>();
+                var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+                var outbox = scope.ServiceProvider.GetRequiredService<IOutboxWriter>();
+                await unit.ExecuteInTransactionAsync(async ct =>
                 {
-                    var connection = dbContext.Database.GetDbConnection();
-                    var activeTransaction = dbContext.Database.CurrentTransaction
-                        ?? throw new InvalidOperationException(
-                            "The unit of work did not start a database transaction.");
-                    var dbTransaction = activeTransaction.GetDbTransaction();
-
-                    await using (var insertUser = connection.CreateCommand())
+                    var connection = db.Database.GetDbConnection();
+                    var transaction = db.Database.CurrentTransaction!.GetDbTransaction();
+                    await using (var insert = connection.CreateCommand())
                     {
-                        insertUser.Transaction = dbTransaction;
-                        insertUser.CommandText = """
-                            INSERT INTO users
-                                (username, password_hash, display_name, email, is_active)
-                            VALUES
-                                (@username, 'integration-test-only', 'Messaging Test User', @email, 1);
+                        insert.Transaction = transaction;
+                        insert.CommandText = """
+                            INSERT INTO users (username, password_hash, display_name, email, is_active)
+                            VALUES (@username, 'integration-test-only', 'Queue Test User', @email, 1);
                             """;
-
-                        AddParameter(insertUser, "@username", $"it_{uniqueId}");
-                        AddParameter(insertUser, "@email", $"it_{uniqueId}@example.test");
-                        await insertUser.ExecuteNonQueryAsync(transactionToken);
+                        Add(insert, "@username", $"it_{unique}");
+                        Add(insert, "@email", $"it_{unique}@example.test");
+                        await insert.ExecuteNonQueryAsync(ct);
                     }
-
-                    await using (var identityCommand = connection.CreateCommand())
+                    await using (var identity = connection.CreateCommand())
                     {
-                        identityCommand.Transaction = dbTransaction;
-                        identityCommand.CommandText = "SELECT LAST_INSERT_ID();";
-                        userId = Convert.ToInt64(
-                            await identityCommand.ExecuteScalarAsync(transactionToken));
+                        identity.Transaction = transaction;
+                        identity.CommandText = "SELECT LAST_INSERT_ID();";
+                        userId = Convert.ToInt64(await identity.ExecuteScalarAsync(ct));
                     }
-
-                    var integrationEvent = new NotificationRequestedIntegrationEvent(
-                        eventId,
-                        DateTimeOffset.UtcNow,
-                        userId,
-                        notificationTitle,
-                        "Created by the RabbitMQ end-to-end integration test.",
-                        "integration-test");
-
-                    await outboxWriter.EnqueueAsync(
-                        integrationEvent,
-                        transactionToken);
-                }, cancellationToken);
+                    await outbox.EnqueueAsync(new NotificationRequestedIntegrationEvent(
+                        eventId, DateTimeOffset.UtcNow, userId, title,
+                        "Created by MariaDB queue integration test.", "integration-test"), ct);
+                }, token);
             }
 
-            var processed = false;
-            var lastDiagnostic = "No verification query has run yet.";
-            var deadline = DateTime.UtcNow.AddSeconds(25);
-
-            while (DateTime.UtcNow < deadline && !cancellationToken.IsCancellationRequested)
+            await worker.StartAsync(token);
+            started = true;
+            var completed = false;
+            while (!token.IsCancellationRequested)
             {
-                await using var verifyContext =
-                    await contextFactory.CreateDbContextAsync(cancellationToken);
-
-                await verifyContext.Database.OpenConnectionAsync(cancellationToken);
-                await using var verifyCommand =
-                    verifyContext.Database.GetDbConnection().CreateCommand();
-
-                verifyCommand.CommandText = """
+                await using var db = await contextFactory.CreateDbContextAsync(token);
+                await db.Database.OpenConnectionAsync(token);
+                await using var command = db.Database.GetDbConnection().CreateCommand();
+                command.CommandText = """
                     SELECT
-                        (SELECT COUNT(*) FROM notifications
-                         WHERE user_id = @userId AND title = @title),
-                        (SELECT COUNT(*) FROM inbox_messages
-                         WHERE consumer_name = 'ATLAS.Worker' AND message_id = @eventId),
-                        (SELECT COUNT(*) FROM outbox_messages
-                         WHERE event_id = @eventId AND published_at_utc IS NOT NULL),
-                        (SELECT attempt_count FROM outbox_messages
-                         WHERE event_id = @eventId),
-                        (SELECT last_error FROM outbox_messages
-                         WHERE event_id = @eventId),
-                        (SELECT locked_until_utc FROM outbox_messages
-                         WHERE event_id = @eventId),
-                        (SELECT next_attempt_at_utc FROM outbox_messages
-                         WHERE event_id = @eventId);
+                      (SELECT COUNT(*) FROM notifications WHERE user_id = @userId AND title = @title),
+                      (SELECT COUNT(*) FROM inbox_messages WHERE consumer_name = 'ATLAS.Worker' AND message_id = @eventId),
+                      (SELECT COUNT(*) FROM outbox_messages WHERE event_id = @eventId AND processed_at_utc IS NOT NULL);
                     """;
-
-                AddParameter(verifyCommand, "@userId", userId);
-                AddParameter(verifyCommand, "@title", notificationTitle);
-                AddParameter(verifyCommand, "@eventId", eventId.ToString("D"));
-
-                await using var reader =
-                    await verifyCommand.ExecuteReaderAsync(cancellationToken);
-
-                if (await reader.ReadAsync(cancellationToken))
-                {
-                    var notificationCount = Convert.ToInt32(reader.GetValue(0));
-                    var inboxCount = Convert.ToInt32(reader.GetValue(1));
-                    var publishedOutboxCount = Convert.ToInt32(reader.GetValue(2));
-                    var outboxAttemptCount = reader.IsDBNull(3)
-                        ? -1
-                        : Convert.ToInt32(reader.GetValue(3));
-                    var outboxLastError = reader.IsDBNull(4)
-                        ? "none"
-                        : Convert.ToString(reader.GetValue(4)) ?? "unknown";
-                    var outboxLockUntil = reader.IsDBNull(5)
-                        ? "none"
-                        : Convert.ToString(reader.GetValue(5)) ?? "unknown";
-                    var outboxNextAttempt = reader.IsDBNull(6)
-                        ? "none"
-                        : Convert.ToString(reader.GetValue(6)) ?? "unknown";
-
-                    lastDiagnostic =
-                        $"Notifications={notificationCount}, Inbox={inboxCount}, PublishedOutbox={publishedOutboxCount}, OutboxAttempts={outboxAttemptCount}, LastOutboxError={outboxLastError}, LockedUntil={outboxLockUntil}, NextAttempt={outboxNextAttempt}";
-
-                    processed =
-                        notificationCount == 1 &&
-                        inboxCount == 1 &&
-                        publishedOutboxCount == 1;
-                }
-
-                if (processed)
-                {
-                    break;
-                }
-
-                await Task.Delay(250, cancellationToken);
+                Add(command, "@userId", userId);
+                Add(command, "@title", title);
+                Add(command, "@eventId", eventId.ToString("D"));
+                await using var reader = await command.ExecuteReaderAsync(token);
+                if (await reader.ReadAsync(token))
+                    completed = Convert.ToInt32(reader.GetValue(0)) == 1 &&
+                                Convert.ToInt32(reader.GetValue(1)) == 1 &&
+                                Convert.ToInt32(reader.GetValue(2)) == 1;
+                if (completed) break;
+                await Task.Delay(150, token);
             }
-
-            Assert.True(
-                processed,
-                $"The outbox event was not published, consumed and committed to the notification/inbox tables. {lastDiagnostic} WorkerLogs={string.Join(" | ", workerLogs)}");
+            Assert.True(completed, "The database queue worker did not process the event before timeout.");
         }
         finally
         {
-            if (outboxStarted)
-            {
-                await outboxPublisher.StopAsync(CancellationToken.None);
-            }
-
-            if (consumerStarted)
-            {
-                await consumer.StopAsync(CancellationToken.None);
-            }
-
-            await using var cleanupContext =
-                await contextFactory.CreateDbContextAsync(CancellationToken.None);
-
-            await cleanupContext.Database.OpenConnectionAsync(CancellationToken.None);
-            var cleanupConnection = cleanupContext.Database.GetDbConnection();
-
-            await using var cleanupTransaction =
-                await cleanupConnection.BeginTransactionAsync(CancellationToken.None);
-
-            await ExecuteCleanupAsync(
-                cleanupConnection,
-                cleanupTransaction,
-                "DELETE FROM notifications WHERE user_id = @userId;",
-                ("@userId", userId));
-
-            await ExecuteCleanupAsync(
-                cleanupConnection,
-                cleanupTransaction,
-                "DELETE FROM inbox_messages WHERE message_id = @eventId;",
-                ("@eventId", eventId.ToString("D")));
-
-            await ExecuteCleanupAsync(
-                cleanupConnection,
-                cleanupTransaction,
-                "DELETE FROM outbox_messages WHERE event_id = @eventId;",
-                ("@eventId", eventId.ToString("D")));
-
-            if (userId > 0)
-            {
-                await ExecuteCleanupAsync(
-                    cleanupConnection,
-                    cleanupTransaction,
-                    "DELETE FROM users WHERE id = @userId;",
-                    ("@userId", userId));
-            }
-
-            await cleanupTransaction.CommitAsync(CancellationToken.None);
+            if (started) await worker.StopAsync(CancellationToken.None);
+            await using var db = await contextFactory.CreateDbContextAsync(CancellationToken.None);
+            await db.Database.OpenConnectionAsync(CancellationToken.None);
+            var connection = db.Database.GetDbConnection();
+            await using var transaction = await connection.BeginTransactionAsync(CancellationToken.None);
+            await Cleanup(connection, transaction, "DELETE FROM notifications WHERE user_id = @userId;", ("@userId", userId));
+            await Cleanup(connection, transaction, "DELETE FROM inbox_messages WHERE message_id = @eventId;", ("@eventId", eventId.ToString("D")));
+            await Cleanup(connection, transaction, "DELETE FROM outbox_messages WHERE event_id = @eventId;", ("@eventId", eventId.ToString("D")));
+            if (userId > 0) await Cleanup(connection, transaction, "DELETE FROM users WHERE id = @userId;", ("@userId", userId));
+            await transaction.CommitAsync(CancellationToken.None);
         }
     }
 
-    private sealed class RecordingLoggerProvider(
-        ConcurrentQueue<string> entries) : ILoggerProvider
-    {
-        public ILogger CreateLogger(string categoryName) =>
-            new RecordingLogger(categoryName, entries);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class RecordingLogger(
-            string categoryName,
-            ConcurrentQueue<string> entries) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state)
-                where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(
-                LogLevel logLevel,
-                EventId eventId,
-                TState state,
-                Exception? exception,
-                Func<TState, Exception?, string> formatter)
-            {
-                var message = formatter(state, exception);
-                entries.Enqueue(
-                    $"{categoryName} [{logLevel}] {message} {exception}");
-            }
-        }
-    }
-
-    private static async Task ExecuteCleanupAsync(
-        DbConnection connection,
-        DbTransaction transaction,
-        string sql,
-        params (string Name, object Value)[] parameters)
+    private static async Task Cleanup(System.Data.Common.DbConnection connection,
+        System.Data.Common.DbTransaction transaction, string sql, params (string Name, object Value)[] parameters)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
-
-        foreach (var (name, value) in parameters)
-        {
-            AddParameter(command, name, value);
-        }
-
+        foreach (var (name, value) in parameters) Add(command, name, value);
         await command.ExecuteNonQueryAsync(CancellationToken.None);
     }
 
-    private static void AddParameter(
-        DbCommand command,
-        string name,
-        object value)
+    private static void Add(System.Data.Common.DbCommand command, string name, object value)
     {
         var parameter = command.CreateParameter();
         parameter.ParameterName = name;

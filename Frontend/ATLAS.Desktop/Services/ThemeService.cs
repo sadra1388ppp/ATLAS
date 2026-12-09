@@ -43,7 +43,7 @@ public static class ThemeService
             // Use the default theme when settings cannot be read.
         }
 
-        return "Executive";
+        return "Graphite";
     }
 
     public static bool IsSupported(string? themeName) =>
@@ -77,7 +77,7 @@ public static class ThemeService
     {
         if (!IsSupported(themeName))
         {
-            themeName = "Executive";
+            themeName = "Graphite";
         }
 
         var palette = themeName switch

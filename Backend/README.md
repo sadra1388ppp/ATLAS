@@ -7,7 +7,7 @@ Open `ATLAS.sln` from this folder or build it from the repository root. Run `dot
 ## Current API
 
 - `GET /health/live` — confirms that the API process is running.
-- `GET /health/ready` — checks dependency readiness, including MariaDB.
+- `GET /health/ready` — checks MariaDB connectivity and the complete ATLAS baseline schema (required tables, migration record, InnoDB and utf8mb4).
 - `GET /api/v1/system/info` — basic API information.
 - `GET /api/v1/dashboard/summary` — operational counters.
 - `GET /api/v1/dashboard/recent-activity` — latest audit history entries.
@@ -20,4 +20,4 @@ Swagger UI is enabled in the Development environment at `/swagger`.
 
 The current read endpoints are not authenticated. The development launch profile binds to loopback; do not expose the API outside the local machine until authentication and authorization have been implemented.
 
-See the repository root README for the local MariaDB setup and EF Core database-first workflow.
+See `Backend/database/README.md` for the MariaDB setup, schema validation and EF Core database-first workflow.

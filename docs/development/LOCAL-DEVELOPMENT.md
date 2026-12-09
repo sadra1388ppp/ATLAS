@@ -38,6 +38,13 @@ Backend/database/migrations/001_initial_schema.sql
 
 The script creates the initial tables, relationships, indexes and three standard roles. It does not create a user account or a default password.
 
+Apply the remaining schema migrations once each, in order:
+
+- `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
+- `Backend/database/migrations/003_upgrade_database_queue.sql`
+
+If a migration version is already present in `schema_migrations`, do not run it again.
+
 ## Configure the API connection
 
 Set the connection string in the current terminal using your local MariaDB credentials. Do not commit it to source files:
@@ -56,7 +63,7 @@ Run this after the SQL schema has been applied:
 
 This reads the real MariaDB schema and generates AtlasDbContext and entity classes under ATLAS.Infrastructure/Persistence. It does not change the database.
 
-## Run API and Desktop
+## Run API, Worker and Desktop
 
 Terminal 1:
 

@@ -325,7 +325,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
         try
         {
-            var summaryTask = _apiDataService.GetDashboardSummaryAsync();
+            var summaryTask = _apiDataService.GetDashboardMetricsAsync();
             var activityTask = _apiDataService.GetRecentActivityAsync();
 
             await Task.WhenAll(summaryTask, activityTask);

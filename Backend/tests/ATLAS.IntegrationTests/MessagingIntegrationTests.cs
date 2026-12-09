@@ -5,6 +5,7 @@ using ATLAS.Infrastructure;
 using ATLAS.Infrastructure.Persistence;
 using ATLAS.Worker.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -98,11 +99,15 @@ public sealed class MessagingIntegrationTests
 
                 await unitOfWork.ExecuteInTransactionAsync(async transactionToken =>
                 {
-                    await dbContext.Database.OpenConnectionAsync(transactionToken);
                     var connection = dbContext.Database.GetDbConnection();
+                    var activeTransaction = dbContext.Database.CurrentTransaction
+                        ?? throw new InvalidOperationException(
+                            "The unit of work did not start a database transaction.");
+                    var dbTransaction = activeTransaction.GetDbTransaction();
 
                     await using (var insertUser = connection.CreateCommand())
                     {
+                        insertUser.Transaction = dbTransaction;
                         insertUser.CommandText = """
                             INSERT INTO users
                                 (username, password_hash, display_name, email, is_active)
@@ -117,6 +122,7 @@ public sealed class MessagingIntegrationTests
 
                     await using (var identityCommand = connection.CreateCommand())
                     {
+                        identityCommand.Transaction = dbTransaction;
                         identityCommand.CommandText = "SELECT LAST_INSERT_ID();";
                         userId = Convert.ToInt64(
                             await identityCommand.ExecuteScalarAsync(transactionToken));

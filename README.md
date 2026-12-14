@@ -56,7 +56,8 @@ Run these commands from the repository root:
 
     dotnet restore .\Backend\ATLAS.sln
     dotnet build .\Backend\ATLAS.sln --no-restore
-    dotnet test .\Backend\ATLAS.sln --no-build
+    dotnet run --project .\Backend\tests\ATLAS.IntegrationTests\ATLAS.IntegrationTests.csproj --configuration Release
+    dotnet run --project .\Backend\tests\ATLAS.ArchitectureTests\ATLAS.ArchitectureTests.csproj --configuration Release
 
     dotnet restore .\Frontend\ATLAS.Desktop.sln
     dotnet build .\Frontend\ATLAS.Desktop.sln --no-restore

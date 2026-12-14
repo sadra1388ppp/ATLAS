@@ -81,7 +81,7 @@ internal sealed class CharStringProbeContext(
         {
             entity.ToTable("provider_char_probe");
             entity.HasKey(x => x.Id);
-            entity.Property(x => x.Value).HasColumnType("char(36)").HasMaxLength(36);
+            entity.Property(x => x.Value).HasMaxLength(36).IsFixedLength();
         });
     }
 }

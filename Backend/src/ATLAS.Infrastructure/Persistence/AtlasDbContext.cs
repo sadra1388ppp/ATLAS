@@ -284,6 +284,8 @@ public sealed class AtlasDbContext(
         {
             var createdProperty = entry.Metadata.FindProperty("CreatedAtUtc");
             var updatedProperty = entry.Metadata.FindProperty("UpdatedAtUtc");
+            var assignedProperty = entry.Metadata.FindProperty("AssignedAtUtc");
+            var processedProperty = entry.Metadata.FindProperty("ProcessedAtUtc");
 
             if (entry.State == EntityState.Added)
             {
@@ -299,6 +301,20 @@ public sealed class AtlasDbContext(
                     var updated = entry.Property("UpdatedAtUtc");
                     if (updated.CurrentValue is DateTime value && value == default)
                         updated.CurrentValue = now;
+                }
+
+                if (assignedProperty is not null)
+                {
+                    var assigned = entry.Property("AssignedAtUtc");
+                    if (assigned.CurrentValue is DateTime value && value == default)
+                        assigned.CurrentValue = now;
+                }
+
+                if (processedProperty is not null)
+                {
+                    var processed = entry.Property("ProcessedAtUtc");
+                    if (processed.CurrentValue is DateTime value && value == default)
+                        processed.CurrentValue = now;
                 }
             }
             else if (entry.State == EntityState.Modified && updatedProperty is not null)

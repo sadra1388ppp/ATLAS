@@ -24,7 +24,7 @@ Make sure the MariaDB Windows service is running. Connect to it with HeidiSQL an
 
 ## Configure the local database secret
 
-The API and Worker share the atlas-local-development .NET user-secrets ID. Run this PowerShell from the repository root to enter the setting without writing it into a source file or shell command history:
+The API and Worker share the atlas-api-local-development .NET user-secrets ID. Run this PowerShell from the repository root to enter the setting without writing it into a source file or shell command history:
 
     $secret = Read-Host "Enter the local MariaDB connection settings" -AsSecureString
     $plainSecret = [System.Net.NetworkCredential]::new("", $secret).Password

@@ -17,7 +17,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ${{ github.token }}
+          MARIADB_DATABASE: atlas
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
 
     steps:
       - name: Check out branch
@@ -34,6 +47,9 @@ jobs:
       - name: Restore backend projects
         run: dotnet restore Backend/ATLAS.sln
 
+      - name: Build backend before migration generation
+        run: dotnet build Backend/ATLAS.sln --no-restore
+
       - name: Install EF Core tools
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.14
@@ -42,13 +58,22 @@ jobs:
       - name: Generate the initial EF Core migration
         run: |
           if ! find Backend/src/ATLAS.Infrastructure/Persistence/Migrations -maxdepth 1 -name '*_InitialAtlasSchema.cs' 2>/dev/null | grep -q .; then
-            dotnet ef migrations add InitialAtlasSchema --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations
+            dotnet ef migrations add InitialAtlasSchema --no-build --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations
           fi
+
+      - name: Configure ephemeral MariaDB connection
+        env:
+          DB_PASSWORD: ${{ github.token }}
+        run: |
+          echo "ConnectionStrings__AtlasDatabase=Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=$DB_PASSWORD;" >> "$GITHUB_ENV"
+
+      - name: Apply EF Core migrations to a clean MariaDB database
+        run: dotnet ef database update --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext
 
       - name: Build backend
         run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore
 
-      - name: Run backend tests
+      - name: Run backend tests against MariaDB
         run: dotnet test Backend/ATLAS.sln --configuration Release --no-build
 
       - name: Commit generated migration

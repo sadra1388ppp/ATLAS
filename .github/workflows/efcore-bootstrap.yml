@@ -48,7 +48,7 @@ jobs:
         run: dotnet restore Backend/ATLAS.sln
 
       - name: Build backend before migration generation
-        run: dotnet build Backend/ATLAS.sln --no-restore
+        run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore
 
       - name: Install EF Core tools
         run: |
@@ -62,7 +62,7 @@ jobs:
           echo "ConnectionStrings__AtlasDatabase=Server=127.0.0.1;Port=3306;Database=atlas;User=root;Password=$DB_PASSWORD;" >> "$GITHUB_ENV"
 
       - name: Probe MySQL provider string mapping
-        run: dotnet test Backend/ATLAS.sln --configuration Release --no-build --filter FullyQualifiedName~MySqlProviderMappingProbeTests
+        run: dotnet run --project Backend/tests/ATLAS.IntegrationTests/ATLAS.IntegrationTests.csproj --configuration Release --no-build -- --filter-class MySqlProviderMappingProbeTests
 
       - name: Generate the initial EF Core migration
         run: |
@@ -76,8 +76,11 @@ jobs:
       - name: Build backend
         run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore
 
-      - name: Run backend tests against MariaDB
-        run: dotnet test Backend/ATLAS.sln --configuration Release --no-build
+      - name: Run integration tests against MariaDB
+        run: dotnet run --project Backend/tests/ATLAS.IntegrationTests/ATLAS.IntegrationTests.csproj --configuration Release --no-build
+
+      - name: Run architecture tests
+        run: dotnet run --project Backend/tests/ATLAS.ArchitectureTests/ATLAS.ArchitectureTests.csproj --configuration Release --no-build
 
       - name: Commit generated migration
         run: |

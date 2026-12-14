@@ -11,129 +11,146 @@ public sealed class MySqlProviderMappingProbeTests
             "The isolated provider probe requires the ephemeral CI database configuration.");
 
     [Fact]
-    public void MySql_provider_maps_a_plain_string_property()
-    {
-        using var db = new PlainStringProbeContext(CreateOptions<PlainStringProbeContext>());
-        AssertMapped<PlainStringProbeRecord>(db);
-    }
+    public void MySql_provider_maps_a_plain_string_property() =>
+        AssertMapped<PlainStringProbeContext, PlainStringProbeRecord, string>();
 
     [Fact]
-    public void MySql_provider_maps_char_36_string_property()
-    {
-        using var db = new CharStringProbeContext(CreateOptions<CharStringProbeContext>());
-        AssertMapped<CharStringProbeRecord>(db);
-    }
+    public void MySql_provider_maps_a_fixed_length_string_property() =>
+        AssertMapped<FixedStringProbeContext, FixedStringProbeRecord, string>();
 
     [Fact]
-    public void MySql_provider_maps_text_string_property()
-    {
-        using var db = new TextStringProbeContext(CreateOptions<TextStringProbeContext>());
-        AssertMapped<TextStringProbeRecord>(db);
-    }
+    public void MySql_provider_maps_a_text_string_property() =>
+        AssertMapped<TextStringProbeContext, TextStringProbeRecord, string>();
 
     [Fact]
-    public void MySql_provider_maps_longtext_string_property()
-    {
-        using var db = new LongTextStringProbeContext(CreateOptions<LongTextStringProbeContext>());
-        AssertMapped<LongTextStringProbeRecord>(db);
-    }
+    public void MySql_provider_maps_a_longtext_string_property() =>
+        AssertMapped<LongTextStringProbeContext, LongTextStringProbeRecord, string>();
 
-    private static DbContextOptions<TContext> CreateOptions<TContext>()
+    [Fact]
+    public void MySql_provider_maps_int64_property() =>
+        AssertMapped<Int64ProbeContext, Int64ProbeRecord, long>();
+
+    [Fact]
+    public void MySql_provider_maps_nullable_int64_property() =>
+        AssertMapped<NullableInt64ProbeContext, NullableInt64ProbeRecord, long?>();
+
+    [Fact]
+    public void MySql_provider_maps_uint32_property() =>
+        AssertMapped<UInt32ProbeContext, UInt32ProbeRecord, uint>();
+
+    [Fact]
+    public void MySql_provider_maps_byte_property() =>
+        AssertMapped<ByteProbeContext, ByteProbeRecord, byte>();
+
+    [Fact]
+    public void MySql_provider_maps_boolean_property() =>
+        AssertMapped<BooleanProbeContext, BooleanProbeRecord, bool>();
+
+    [Fact]
+    public void MySql_provider_maps_datetime_property() =>
+        AssertMapped<DateTimeProbeContext, DateTimeProbeRecord, DateTime>();
+
+    [Fact]
+    public void MySql_provider_maps_nullable_datetime_property() =>
+        AssertMapped<NullableDateTimeProbeContext, NullableDateTimeProbeRecord, DateTime?>();
+
+    private static void AssertMapped<TContext, TEntity, TValue>()
         where TContext : DbContext
-    {
-        return new DbContextOptionsBuilder<TContext>()
-            .UseMySql(ConnectionString, new MariaDbServerVersion(new Version(11, 4, 0)))
-            .Options;
-    }
-
-    private static void AssertMapped<TEntity>(DbContext db)
         where TEntity : class
     {
+        var options = new DbContextOptionsBuilder<TContext>()
+            .UseMySql(ConnectionString, new MariaDbServerVersion(new Version(11, 4, 0)))
+            .Options;
+
+        using var db = (TContext)Activator.CreateInstance(typeof(TContext), options)!;
         var property = db.Model
             .FindEntityType(typeof(TEntity))!
-            .GetProperties()
-            .Single(x => x.Name == "Value");
+            .FindProperty("Value");
 
-        Assert.NotNull(property.GetTypeMapping());
+        Assert.NotNull(property);
+        Assert.NotNull(property!.GetTypeMapping());
     }
 }
 
-internal sealed class PlainStringProbeContext(
-    DbContextOptions<PlainStringProbeContext> options) : DbContext(options)
+internal abstract class PropertyProbeContext<TEntity, TValue>(
+    DbContextOptions options) : DbContext(options)
+    where TEntity : class
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PlainStringProbeRecord>(entity =>
+        modelBuilder.Entity<TEntity>(entity =>
         {
-            entity.ToTable("provider_plain_probe");
-            entity.HasKey(x => x.Id);
-            entity.Property(x => x.Value).HasMaxLength(100);
+            entity.ToTable(typeof(TEntity).Name);
+            entity.HasKey("Id");
+            entity.Property<TValue>("Value");
         });
     }
 }
 
-internal sealed class CharStringProbeContext(
-    DbContextOptions<CharStringProbeContext> options) : DbContext(options)
+internal sealed class PlainStringProbeContext(DbContextOptions<PlainStringProbeContext> options)
+    : PropertyProbeContext<PlainStringProbeRecord, string>(options);
+internal sealed class FixedStringProbeContext(DbContextOptions<FixedStringProbeContext> options)
+    : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<CharStringProbeRecord>(entity =>
+        modelBuilder.Entity<FixedStringProbeRecord>(entity =>
         {
-            entity.ToTable("provider_char_probe");
+            entity.ToTable(nameof(FixedStringProbeRecord));
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Value).HasMaxLength(36).IsFixedLength();
         });
     }
 }
-
-internal sealed class TextStringProbeContext(
-    DbContextOptions<TextStringProbeContext> options) : DbContext(options)
+internal sealed class TextStringProbeContext(DbContextOptions<TextStringProbeContext> options)
+    : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TextStringProbeRecord>(entity =>
         {
-            entity.ToTable("provider_text_probe");
+            entity.ToTable(nameof(TextStringProbeRecord));
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Value).HasColumnType("text");
         });
     }
 }
-
-internal sealed class LongTextStringProbeContext(
-    DbContextOptions<LongTextStringProbeContext> options) : DbContext(options)
+internal sealed class LongTextStringProbeContext(DbContextOptions<LongTextStringProbeContext> options)
+    : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<LongTextStringProbeRecord>(entity =>
         {
-            entity.ToTable("provider_longtext_probe");
+            entity.ToTable(nameof(LongTextStringProbeRecord));
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Value).HasColumnType("longtext");
         });
     }
 }
+internal sealed class Int64ProbeContext(DbContextOptions<Int64ProbeContext> options)
+    : PropertyProbeContext<Int64ProbeRecord, long>(options);
+internal sealed class NullableInt64ProbeContext(DbContextOptions<NullableInt64ProbeContext> options)
+    : PropertyProbeContext<NullableInt64ProbeRecord, long?>(options);
+internal sealed class UInt32ProbeContext(DbContextOptions<UInt32ProbeContext> options)
+    : PropertyProbeContext<UInt32ProbeRecord, uint>(options);
+internal sealed class ByteProbeContext(DbContextOptions<ByteProbeContext> options)
+    : PropertyProbeContext<ByteProbeRecord, byte>(options);
+internal sealed class BooleanProbeContext(DbContextOptions<BooleanProbeContext> options)
+    : PropertyProbeContext<BooleanProbeRecord, bool>(options);
+internal sealed class DateTimeProbeContext(DbContextOptions<DateTimeProbeContext> options)
+    : PropertyProbeContext<DateTimeProbeRecord, DateTime>(options);
+internal sealed class NullableDateTimeProbeContext(DbContextOptions<NullableDateTimeProbeContext> options)
+    : PropertyProbeContext<NullableDateTimeProbeRecord, DateTime?>(options);
 
-internal sealed class PlainStringProbeRecord
-{
-    public int Id { get; set; }
-    public string Value { get; set; } = string.Empty;
-}
-
-internal sealed class CharStringProbeRecord
-{
-    public int Id { get; set; }
-    public string Value { get; set; } = string.Empty;
-}
-
-internal sealed class TextStringProbeRecord
-{
-    public int Id { get; set; }
-    public string Value { get; set; } = string.Empty;
-}
-
-internal sealed class LongTextStringProbeRecord
-{
-    public int Id { get; set; }
-    public string Value { get; set; } = string.Empty;
-}
+internal sealed class PlainStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }
+internal sealed class FixedStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }
+internal sealed class TextStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }
+internal sealed class LongTextStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }
+internal sealed class Int64ProbeRecord { public int Id { get; set; } public long Value { get; set; } }
+internal sealed class NullableInt64ProbeRecord { public int Id { get; set; } public long? Value { get; set; } }
+internal sealed class UInt32ProbeRecord { public int Id { get; set; } public uint Value { get; set; } }
+internal sealed class ByteProbeRecord { public int Id { get; set; } public byte Value { get; set; } }
+internal sealed class BooleanProbeRecord { public int Id { get; set; } public bool Value { get; set; } }
+internal sealed class DateTimeProbeRecord { public int Id { get; set; } public DateTime Value { get; set; } }
+internal sealed class NullableDateTimeProbeRecord { public int Id { get; set; } public DateTime? Value { get; set; } }

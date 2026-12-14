@@ -88,7 +88,7 @@ internal abstract class PropertyProbeContext<TEntity, TValue>(
 }
 
 internal sealed class PlainStringProbeContext(DbContextOptions<PlainStringProbeContext> options)
-    : PropertyProbeContext<PlainStringProbeRecord, string>(options);
+    : PropertyProbeContext<PlainStringProbeRecord, string>(options) { }
 internal sealed class FixedStringProbeContext(DbContextOptions<FixedStringProbeContext> options)
     : DbContext(options)
 {
@@ -129,19 +129,19 @@ internal sealed class LongTextStringProbeContext(DbContextOptions<LongTextString
     }
 }
 internal sealed class Int64ProbeContext(DbContextOptions<Int64ProbeContext> options)
-    : PropertyProbeContext<Int64ProbeRecord, long>(options);
+    : PropertyProbeContext<Int64ProbeRecord, long>(options) { }
 internal sealed class NullableInt64ProbeContext(DbContextOptions<NullableInt64ProbeContext> options)
-    : PropertyProbeContext<NullableInt64ProbeRecord, long?>(options);
+    : PropertyProbeContext<NullableInt64ProbeRecord, long?>(options) { }
 internal sealed class UInt32ProbeContext(DbContextOptions<UInt32ProbeContext> options)
-    : PropertyProbeContext<UInt32ProbeRecord, uint>(options);
+    : PropertyProbeContext<UInt32ProbeRecord, uint>(options) { }
 internal sealed class ByteProbeContext(DbContextOptions<ByteProbeContext> options)
-    : PropertyProbeContext<ByteProbeRecord, byte>(options);
+    : PropertyProbeContext<ByteProbeRecord, byte>(options) { }
 internal sealed class BooleanProbeContext(DbContextOptions<BooleanProbeContext> options)
-    : PropertyProbeContext<BooleanProbeRecord, bool>(options);
+    : PropertyProbeContext<BooleanProbeRecord, bool>(options) { }
 internal sealed class DateTimeProbeContext(DbContextOptions<DateTimeProbeContext> options)
-    : PropertyProbeContext<DateTimeProbeRecord, DateTime>(options);
+    : PropertyProbeContext<DateTimeProbeRecord, DateTime>(options) { }
 internal sealed class NullableDateTimeProbeContext(DbContextOptions<NullableDateTimeProbeContext> options)
-    : PropertyProbeContext<NullableDateTimeProbeRecord, DateTime?>(options);
+    : PropertyProbeContext<NullableDateTimeProbeRecord, DateTime?>(options) { }
 
 internal sealed class PlainStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }
 internal sealed class FixedStringProbeRecord { public int Id { get; set; } public string Value { get; set; } = ""; }

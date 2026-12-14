@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -63,6 +64,11 @@ public sealed class MySqlProviderMappingProbeTests
             .Options;
 
         using var db = (TContext)Activator.CreateInstance(typeof(TContext), options)!;
+
+        // Force creation of the complete relational model. GetTypeMapping alone
+        // does not exercise all provider paths used by migrations/database update.
+        Assert.NotNull(db.Model.GetRelationalModel());
+
         var property = db.Model
             .FindEntityType(typeof(TEntity))!
             .FindProperty("Value");

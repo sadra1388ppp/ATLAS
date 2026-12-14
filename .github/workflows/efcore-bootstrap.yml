@@ -31,6 +31,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Restore backend projects
+        run: dotnet restore Backend/ATLAS.sln
+
       - name: Install EF Core tools
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.14
@@ -42,8 +45,11 @@ jobs:
             dotnet ef migrations add InitialAtlasSchema --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations
           fi
 
+      - name: Build backend
+        run: dotnet build Backend/ATLAS.sln --configuration Release --no-restore
+
       - name: Run backend tests
-        run: dotnet test Backend/ATLAS.sln --configuration Release
+        run: dotnet test Backend/ATLAS.sln --configuration Release --no-build
 
       - name: Commit generated migration
         run: |

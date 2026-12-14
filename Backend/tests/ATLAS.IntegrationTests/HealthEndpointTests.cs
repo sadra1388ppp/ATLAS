@@ -1,17 +1,20 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
 
-public sealed class HealthEndpointTests
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HealthEndpointTests : IDisposable
 {
+    private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
     public HealthEndpointTests(WebApplicationFactory<Program> factory)
     {
-        _client = factory.CreateClient();
+        _factory = factory.WithWebHostBuilder(builder =>
+            builder.UseEnvironment("Testing"));
+        _client = _factory.CreateClient();
     }
 
     [Fact]
@@ -22,5 +25,11 @@ public sealed class HealthEndpointTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
     }
 }

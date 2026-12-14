@@ -7,8 +7,7 @@ ATLAS is an enterprise operations platform built as a modular backend and an ind
 - .NET 10 / C# 14
 - ASP.NET Core Web API
 - WPF with MVVM
-- MariaDB with Entity Framework Core 10
-- Database-First: SQL files are the schema source of truth
+- MariaDB with Entity Framework Core 10 Code-First migrations
 - HTTP/JSON and OpenAPI between Desktop and API
 - MariaDB-backed durable queue with a separate Worker host
 - Serilog and OpenTelemetry foundations
@@ -30,26 +29,24 @@ The Worker runs independently and processes versioned integration events from th
 
 | Path | Purpose |
 |---|---|
-| Backend/ | Backend launcher, solution, source projects, database scripts and tests |
+| Backend/ | Backend launcher, solution, source projects and tests |
+| Backend/src/ATLAS.Infrastructure/Persistence/ | EF Core model, migrations and model snapshot |
 | Frontend/ | Independent WPF desktop solution |
-| docs/infrastructure/ | Database queue and observability plans |
 | docs/ | Architecture decisions and development guidance |
 
 ## API surface
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health/live` | Process liveness |
-| GET | `/health/ready` | Dependency readiness, including MariaDB |
-| GET | `/api/v1/system/info` | Basic API information |
-| GET | `/api/v1/dashboard/summary` | Organization and workload counters |
-| GET | `/api/v1/dashboard/recent-activity?take=8` | Latest audit events |
-| GET | `/api/v1/users?page=1&pageSize=25` | Paged user directory |
-| GET | `/api/v1/organization/branches` | Branch directory |
+| GET | /health/live | Process liveness |
+| GET | /health/ready | Dependency readiness, including MariaDB |
+| GET | /api/v1/system/info | Basic API information |
+| GET | /api/v1/dashboard/summary | Organization and workload counters |
+| GET | /api/v1/dashboard/recent-activity?take=8 | Latest audit events |
+| GET | /api/v1/users?page=1&pageSize=25 | Paged user directory |
+| GET | /api/v1/organization/branches | Branch directory |
 
-The user endpoint also accepts `search` and `isActive` query parameters. Page size is capped by the backend.
-
-Swagger UI is available in the Development environment at `/swagger`.
+The user endpoint also accepts search and isActive query parameters. Page size is capped by the backend. Swagger UI is available in Development at /swagger.
 
 **Security boundary:** the current development launch profile binds the API to loopback. The read endpoints do not yet have authentication or authorization. Do not expose the API to a network or production environment until the authentication and permission layer is implemented.
 
@@ -57,82 +54,52 @@ Swagger UI is available in the Development environment at `/swagger`.
 
 Run these commands from the repository root:
 
-```powershell
-dotnet restore .\Backend\ATLAS.sln
-dotnet build .\Backend\ATLAS.sln --no-restore
-dotnet test .\Backend\ATLAS.sln --no-build
+    dotnet restore .\Backend\ATLAS.sln
+    dotnet build .\Backend\ATLAS.sln --no-restore
+    dotnet test .\Backend\ATLAS.sln --no-build
 
-dotnet restore .\Frontend\ATLAS.Desktop.sln
-dotnet build .\Frontend\ATLAS.Desktop.sln --no-restore
-```
+    dotnet restore .\Frontend\ATLAS.Desktop.sln
+    dotnet build .\Frontend\ATLAS.Desktop.sln --no-restore
 
 The WPF application is intentionally not referenced by the backend solution.
 
 ## Local database
 
 1. Make sure the MariaDB Windows service is running.
-2. Open HeidiSQL and connect to your local MariaDB server.
-3. Create the database if it does not exist:
+2. Open HeidiSQL and create an empty database named atlas with the utf8mb4 character set and utf8mb4_unicode_ci collation.
+3. Store the database connection value in .NET user-secrets. The API and Worker share the atlas-local-development user-secrets ID. To enter the value without putting it into a source file or command history, run this PowerShell from the repository root:
 
-```sql
-CREATE DATABASE IF NOT EXISTS atlas
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-```
+    $secret = Read-Host "Enter the local MariaDB connection settings" -AsSecureString
+    $plainSecret = [System.Net.NetworkCredential]::new("", $secret).Password
+    dotnet user-secrets set "ConnectionStrings:AtlasDatabase" $plainSecret --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
+    Remove-Variable secret, plainSecret
 
-4. Select the `atlas` database and apply migrations in order, exactly once each:
-   - `Backend/database/migrations/001_initial_schema.sql`
-   - `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
-   - `Backend/database/migrations/003_upgrade_database_queue.sql`
+4. Start the API. EF Core creates or updates the schema before the API opens its endpoints.
+5. Start the Worker in another terminal. Its Development launch profile uses the same user-secrets store.
+6. Start the desktop client:
 
-   If 001 and 002 are already applied, apply only 003. Check `schema_migrations` before running a migration.
-
-5. Set the API connection string in the current PowerShell session:
-
-```powershell
-$env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atlas;User=YOUR_LOCAL_DB_USER;Password=YOUR_LOCAL_DB_PASSWORD;"
-```
-
-6. Generate the EF Core classes from the database:
-
-```powershell
-.\Backend\database\scripts\ScaffoldDatabase.ps1
-```
-
-7. Start the API:
-
-```powershell
-dotnet run --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
-```
-
-8. Start the desktop client in another terminal:
-
-```powershell
-dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
-```
+    dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
 
 The desktop client calls the API at http://127.0.0.1:5078. Override the address with the ATLAS_API_BASE_URL environment variable.
 
 ## Database rules
 
-- SQL migrations in Backend/database/migrations are the database source of truth.
-- Do not use EF Core migrations, EnsureCreated or EnsureDeleted.
-- Add a new numbered SQL file for every schema change; never edit a migration already applied.
-- Re-run the scaffold script after changing the schema.
-- Never commit passwords or connection strings.
+- EF Core migrations and the model snapshot are the schema source of truth.
+- Do not add handwritten SQL migration files or raw SQL queries to application code.
+- Do not use EnsureCreated or EnsureDeleted.
+- Add a new C# migration for every schema change; never edit a migration already applied.
+- Never commit passwords or database connection values.
 
-See docs/database/DATABASE-ARCHITECTURE.md for the database tables and workflow.
+See Backend/database/README.md and docs/database/DATABASE-ARCHITECTURE.md for the database workflow.
 
 ## Local queue and Worker
 
 MariaDB is both the application database and the durable message queue. No RabbitMQ, Kafka, Redis, Docker, or other queue software is needed. The API writes events to the outbox in the same database transaction as business changes; the independent Worker claims and processes them.
 
-Set `ConnectionStrings__AtlasDatabase` for the Worker and start it separately from the API:
+Start the Worker separately from the API:
 
-```powershell
-cd Backend
-dotnet run --project .\src\ATLAS.Worker\ATLAS.Worker.csproj
-```
+    cd Backend
+    dotnet run --project .\src\ATLAS.Worker\ATLAS.Worker.csproj
 
 The Worker is not started automatically with the API.
 

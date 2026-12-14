@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
 
 namespace ATLAS.Infrastructure.Persistence;
 
@@ -8,20 +9,20 @@ public sealed class AtlasDesignTimeDbContextFactory
 {
     public AtlasDbContext CreateDbContext(string[] args)
     {
-        var connectionString =
-            Environment.GetEnvironmentVariable(
-                "ConnectionStrings__AtlasDatabase");
+        var configuration = new ConfigurationBuilder()
+            .AddUserSecrets("atlas-api-local-development", optional: true)
+            .AddEnvironmentVariables()
+            .Build();
 
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException(
-                "Set ConnectionStrings__AtlasDatabase before creating migrations.");
-        }
+        var connectionString =
+            configuration.GetConnectionString("AtlasDatabase") ?? string.Empty;
+
+        var serverVersionText = configuration["Database:ServerVersion"] ?? "11.4.0";
+        if (!Version.TryParse(serverVersionText, out var serverVersion))
+            throw new InvalidOperationException("Database:ServerVersion must be a valid MariaDB version.");
 
         var options = new DbContextOptionsBuilder<AtlasDbContext>()
-            .UseMySql(
-                connectionString,
-                new MariaDbServerVersion(new Version(11, 4, 0)))
+            .UseMySql(connectionString, new MariaDbServerVersion(serverVersion))
             .Options;
 
         return new AtlasDbContext(options);

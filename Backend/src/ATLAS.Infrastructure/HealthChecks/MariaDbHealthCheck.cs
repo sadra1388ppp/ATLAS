@@ -7,8 +7,6 @@ namespace ATLAS.Infrastructure.HealthChecks;
 public sealed class MariaDbHealthCheck(
     IDbContextFactory<AtlasDbContext> contextFactory) : IHealthCheck
 {
-    private static readonly string[] RequiredLegacyMigrations = ["001", "002", "003", "004"];
-
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
@@ -20,40 +18,30 @@ public sealed class MariaDbHealthCheck(
             if (!await db.Database.CanConnectAsync(cancellationToken))
                 return HealthCheckResult.Unhealthy("MariaDB is not reachable.");
 
-            // Query every mapped table through EF Core. This verifies the complete
-            // application schema without querying information_schema or executing SQL.
-            await db.Users.CountAsync(cancellationToken);
-            await db.Roles.CountAsync(cancellationToken);
-            await db.Permissions.CountAsync(cancellationToken);
-            await db.UserRoles.CountAsync(cancellationToken);
-            await db.RolePermissions.CountAsync(cancellationToken);
-            await db.Branches.CountAsync(cancellationToken);
-            await db.Departments.CountAsync(cancellationToken);
-            await db.Employees.CountAsync(cancellationToken);
-            await db.RequestTypes.CountAsync(cancellationToken);
-            await db.Requests.CountAsync(cancellationToken);
-            await db.RequestHistory.CountAsync(cancellationToken);
-            await db.WorkTasks.CountAsync(cancellationToken);
-            await db.Notifications.CountAsync(cancellationToken);
-            await db.AuditLogs.CountAsync(cancellationToken);
-            await db.OutboxMessages.CountAsync(cancellationToken);
-            await db.InboxMessages.CountAsync(cancellationToken);
+            await db.Users.AnyAsync(cancellationToken);
+            await db.Roles.AnyAsync(cancellationToken);
+            await db.Permissions.AnyAsync(cancellationToken);
+            await db.UserRoles.AnyAsync(cancellationToken);
+            await db.RolePermissions.AnyAsync(cancellationToken);
+            await db.Branches.AnyAsync(cancellationToken);
+            await db.Departments.AnyAsync(cancellationToken);
+            await db.Employees.AnyAsync(cancellationToken);
+            await db.RequestTypes.AnyAsync(cancellationToken);
+            await db.Requests.AnyAsync(cancellationToken);
+            await db.RequestHistory.AnyAsync(cancellationToken);
+            await db.WorkTasks.AnyAsync(cancellationToken);
+            await db.Notifications.AnyAsync(cancellationToken);
+            await db.AuditLogs.AnyAsync(cancellationToken);
+            await db.OutboxMessages.AnyAsync(cancellationToken);
+            await db.InboxMessages.AnyAsync(cancellationToken);
 
-            var recordedMigrations = await db.SchemaMigrations
-                .AsNoTracking()
-                .Where(x => RequiredLegacyMigrations.Contains(x.Version))
-                .Select(x => x.Version)
-                .Distinct()
-                .CountAsync(cancellationToken);
-
-            if (recordedMigrations != RequiredLegacyMigrations.Length)
-            {
+            var pendingMigrations = await db.Database.GetPendingMigrationsAsync(cancellationToken);
+            if (pendingMigrations.Any())
                 return HealthCheckResult.Unhealthy(
-                    $"ATLAS database setup is incomplete. Recorded legacy schema steps: {recordedMigrations}/{RequiredLegacyMigrations.Length}.");
-            }
+                    $"ATLAS database has {pendingMigrations.Count()} pending EF Core migration(s).");
 
             return HealthCheckResult.Healthy(
-                "MariaDB is reachable and all ATLAS tables are accessible through EF Core.");
+                "MariaDB is reachable, all ATLAS tables are accessible, and EF Core migrations are current.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -62,7 +50,7 @@ public sealed class MariaDbHealthCheck(
         catch (Exception exception)
         {
             return HealthCheckResult.Unhealthy(
-                $"MariaDB connection or EF Core schema validation failed: {exception.GetBaseException().Message}");
+                $"MariaDB or EF Core schema validation failed: {exception.GetBaseException().Message}");
         }
     }
 }

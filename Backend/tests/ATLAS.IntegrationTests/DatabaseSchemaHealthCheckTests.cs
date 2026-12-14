@@ -1,9 +1,8 @@
+using ATLAS.Infrastructure;
 using ATLAS.Infrastructure.HealthChecks;
-using ATLAS.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using MySqlConnector;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -19,20 +18,17 @@ public sealed class DatabaseSchemaHealthCheckTests
         if (string.IsNullOrWhiteSpace(connectionString))
             return;
 
-        var connectionStringBuilder = new MySqlConnectionStringBuilder(connectionString)
-        {
-            SslMode = MySqlSslMode.None
-        };
-        connectionString = connectionStringBuilder.ConnectionString;
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:AtlasDatabase"] = connectionString,
+                ["Database:ServerVersion"] = "11.4.0"
+            })
+            .Build();
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddDbContextFactory<AtlasDbContext>(options =>
-            options.UseMySql(
-                connectionString,
-                new MariaDbServerVersion(new Version(11, 4, 0))));
-
-        services.AddHealthChecks().AddCheck<MariaDbHealthCheck>("mariadb");
+        services.AddInfrastructure(configuration);
 
         using var serviceProvider = services.BuildServiceProvider();
         var healthCheckService = serviceProvider.GetRequiredService<HealthCheckService>();

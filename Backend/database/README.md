@@ -1,58 +1,50 @@
 # ATLAS Database
 
-ATLAS uses a Database-First workflow with MariaDB as its only database.
+ATLAS uses MariaDB with Entity Framework Core 10 Code-First migrations. The entity model and the C# migration history under Backend/src/ATLAS.Infrastructure/Persistence are the only schema source of truth.
 
-- Numbered SQL migrations are the schema source of truth.
-- HeidiSQL is the supported local tool for inspecting and applying SQL.
-- EF Core entities and the DbContext are scaffolded from the live MariaDB schema.
-- EF Core migrations, `EnsureCreated()`, and automatic schema changes at API startup are not used.
+## Runtime behavior
 
-## Current schema
+- The API applies pending EF Core migrations before opening its HTTP endpoints.
+- The first migration creates the schema on an empty atlas database.
+- When the API detects the complete legacy ATLAS schema (versions 001–004), it records the initial EF migration as the baseline and continues without dropping or recreating existing tables or rows.
+- The adoption check requires all four legacy migration records and verifies that every legacy application table is accessible through EF Core.
+- An incomplete or unknown schema is not automatically adopted. The API fails startup rather than attempting a destructive reset.
+- The Worker uses the same local configuration and expects the API's migration step to have completed before it starts.
 
-- Migration 001 creates the organization, user, access-control and operations schema.
-- Migration 002 adds the transactional outbox and consumer inbox.
-- Migration 003 adds processed and dead-letter lifecycle state for the MariaDB-backed queue.
-- The schema contains 17 InnoDB tables using utf8mb4.
-- The API readiness endpoint verifies all required tables and migration records.
+## Local setup
 
-The outbox stores integration events in the same transaction as the business change. The independent Worker claims and processes these rows directly from MariaDB. The inbox records processed message IDs to make handlers idempotent.
+1. Start the MariaDB Windows service.
+2. In HeidiSQL, create an empty database named atlas with utf8mb4 character set and utf8mb4_unicode_ci collation. No schema SQL needs to be pasted or executed.
+3. Store the database connection value in .NET user-secrets for the shared atlas-api-local-development secrets ID. The API and Worker projects use that same ID.
+4. Start the API. EF Core creates or updates the application tables.
+5. Start the Worker in a separate terminal after the API reports ready.
 
-## First local setup
+To enter the connection value without placing it in source files or command history, use PowerShell:
 
-1. Make sure the MariaDB Windows service is running.
-2. In HeidiSQL, create the `atlas` database if it does not exist.
-3. Apply migrations 001, 002 and 003 once each, in order.
-4. Confirm that `schema_migrations` contains versions `001`, `002` and `003`.
-5. Set `ConnectionStrings__AtlasDatabase` in your PowerShell session.
-6. From the repository root, run:
+    $secret = Read-Host "Enter the local MariaDB connection settings" -AsSecureString
+    $plainSecret = [System.Net.NetworkCredential]::new("", $secret).Password
+    dotnet user-secrets set "ConnectionStrings:AtlasDatabase" $plainSecret --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
+    Remove-Variable secret, plainSecret
 
-```powershell
-.\Backend\database\scripts\ScaffoldDatabase.ps1
-```
+The Worker reads the same user-secrets store when started with its Development launch profile. Production deployments should provide the same configuration key through the deployment secret store or environment variables.
 
-If your local database already has migrations 001 and 002, apply only migration 003 before scaffolding. Never rerun an already-applied migration.
+## Adding a schema change
 
-## Changing the schema later
+From the repository root:
 
-1. Add a new numbered SQL file.
-2. Make the migration safe for existing data and define any required backfill.
-3. Record its version in `schema_migrations` at the end of the SQL file.
-4. Apply the migration to MariaDB.
-5. Run the scaffold script again.
-6. Review the generated model and run the complete CI checks.
+    dotnet ef migrations add DescribeTheSchemaChange --project .\Backend\src\ATLAS.Infrastructure\ATLAS.Infrastructure.csproj --startup-project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence\Migrations
 
-Never edit a migration that has already been applied to a shared database. Add a new migration instead. Do not introduce EF Core migrations as a second source of truth.
+Review the generated C# migration and model snapshot, then build and test the full backend. Apply pending migrations by starting the API or by running:
 
-## Automated validation
+    dotnet ef database update --project .\Backend\src\ATLAS.Infrastructure\ATLAS.Infrastructure.csproj --startup-project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj --context AtlasDbContext
 
-The database CI job verifies the schema, role/permission seed data, EF Core scaffolding, backend build and readiness health check. A separate messaging-validation job tests the complete MariaDB outbox-to-worker-to-inbox path. GitHub-hosted CI may use temporary service containers; no container runtime is required on the local development computer.
+Never edit a migration that has already been applied to a shared database. Add a new migration instead. Do not use handwritten SQL migration files, direct ADO.NET commands, EnsureCreated or EnsureDeleted.
 
 ## Data and security rules
 
-- Store timestamps in UTC.
-- Never store plain-text passwords or real credentials in SQL files or Git.
-- Deactivate user accounts instead of deleting users with related history.
-- Keep request history and audit logs.
-- Keep foreign-key restrictions; do not cascade-delete business history.
-- Use a database account with only the permissions the application needs, rather than the MariaDB root account, for normal application use.
-- Back up the database before applying a schema migration and verify that backups can be restored.
+- Store timestamps in UTC with microsecond precision.
+- Never commit a connection value, password, or other credential.
+- Deactivate user accounts rather than deleting accounts that have related history.
+- Retain request history and audit logs.
+- Keep foreign-key restrictions; business history must not be cascade-deleted.
+- Back up the database before deploying schema changes and verify that backups can be restored.

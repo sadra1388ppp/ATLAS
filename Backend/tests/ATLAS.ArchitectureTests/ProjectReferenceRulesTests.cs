@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Xml.Linq;
 using Xunit;
 
@@ -64,14 +65,70 @@ public sealed class ProjectReferenceRulesTests
     [Fact]
     public void Backend_solution_does_not_include_desktop()
     {
-        var solutionPath = Path.Combine(
-            FindRepositoryRoot(),
-            "Backend",
-            "ATLAS.sln");
-
+        var solutionPath = Path.Combine(FindRepositoryRoot(), "Backend", "ATLAS.sln");
         var solutionText = File.ReadAllText(solutionPath);
-
         Assert.DoesNotContain("ATLAS.Desktop", solutionText);
+    }
+
+    [Fact]
+    public void Backend_application_source_uses_ef_core_instead_of_raw_sql_or_direct_ado_net()
+    {
+        var sourceRoot = Path.Combine(FindRepositoryRoot(), "Backend", "src");
+        var forbiddenTokens = new[]
+        {
+            "ExecuteSqlRaw",
+            "ExecuteSqlInterpolated",
+            "FromSqlRaw",
+            "FromSqlInterpolated",
+            "SqlQueryRaw",
+            "DbCommand",
+            "CommandText",
+            "MySqlConnection",
+            "SqlConnection",
+            "NpgsqlConnection"
+        };
+
+        foreach (var sourcePath in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(sourcePath);
+
+            foreach (var token in forbiddenTokens)
+            {
+                Assert.False(
+                    source.Contains(token, StringComparison.OrdinalIgnoreCase),
+                    $"Direct SQL/ADO.NET API '{token}' found in {Path.GetRelativePath(sourceRoot, sourcePath)}.");
+            }
+        }
+    }
+
+    [Fact]
+    public void Backend_does_not_contain_handwritten_sql_migration_files()
+    {
+        var backendRoot = Path.Combine(FindRepositoryRoot(), "Backend");
+        var sqlFiles = Directory.GetFiles(backendRoot, "*.sql", SearchOption.AllDirectories);
+
+        Assert.Empty(sqlFiles);
+    }
+
+    [Fact]
+    public void Application_settings_do_not_store_database_connection_values()
+    {
+        var backendRoot = Path.Combine(FindRepositoryRoot(), "Backend");
+
+        foreach (var settingsPath in Directory.EnumerateFiles(
+                     backendRoot,
+                     "appsettings*.json",
+                     SearchOption.AllDirectories))
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(settingsPath));
+            var hasConnectionStrings = document.RootElement.TryGetProperty(
+                "ConnectionStrings",
+                out _);
+
+            Assert.False(
+                hasConnectionStrings,
+                $"Connection settings must come from user-secrets or environment variables, not {Path.GetRelativePath(backendRoot, settingsPath)}.");
+        }
     }
 
     private static void AssertProjectReferences(

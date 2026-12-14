@@ -1,7 +1,9 @@
 using ATLAS.Api;
 using ATLAS.Api.Endpoints;
 using ATLAS.Infrastructure;
+using ATLAS.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -27,7 +29,6 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 Uri? telemetryEndpoint = null;
-
 if (Uri.TryCreate(
         builder.Configuration["Telemetry:OtlpEndpoint"],
         UriKind.Absolute,
@@ -41,30 +42,27 @@ builder.Services
     .ConfigureResource(resource => resource.AddService("ATLAS.Api"))
     .WithTracing(tracing =>
     {
-        tracing
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation();
-
+        tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation();
         if (telemetryEndpoint is not null)
-        {
-            tracing.AddOtlpExporter(options =>
-                options.Endpoint = telemetryEndpoint);
-        }
+            tracing.AddOtlpExporter(options => options.Endpoint = telemetryEndpoint);
     })
     .WithMetrics(metrics =>
     {
-        metrics
-            .AddAspNetCoreInstrumentation()
-            .AddHttpClientInstrumentation();
-
+        metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation();
         if (telemetryEndpoint is not null)
-        {
-            metrics.AddOtlpExporter(options =>
-                options.Endpoint = telemetryEndpoint);
-        }
+            metrics.AddOtlpExporter(options => options.Endpoint = telemetryEndpoint);
     });
 
 var app = builder.Build();
+
+if (!app.Environment.IsEnvironment("Testing") &&
+    !string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("AtlasDatabase")))
+{
+    await using var initializationScope = app.Services.CreateAsyncScope();
+    await initializationScope.ServiceProvider
+        .GetRequiredService<AtlasDatabaseMigrator>()
+        .MigrateAsync();
+}
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();

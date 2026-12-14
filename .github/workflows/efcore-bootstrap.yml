@@ -1,0 +1,56 @@
+name: EF Core bootstrap and validation
+
+on:
+  push:
+    branches:
+      - refactor/efcore-complete
+    paths:
+      - "Backend/src/ATLAS.Infrastructure/**"
+      - "Backend/src/ATLAS.Api/**"
+      - "Backend/src/ATLAS.Worker/**"
+      - "Backend/tests/**"
+      - ".github/workflows/efcore-bootstrap.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: refactor/efcore-complete
+          fetch-depth: 0
+
+      - name: Install .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install EF Core tools
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.14
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Generate the initial EF Core migration
+        run: |
+          if ! find Backend/src/ATLAS.Infrastructure/Persistence/Migrations -maxdepth 1 -name '*_InitialAtlasSchema.cs' 2>/dev/null | grep -q .; then
+            dotnet ef migrations add InitialAtlasSchema --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations
+          fi
+
+      - name: Run backend tests
+        run: dotnet test Backend/ATLAS.sln --configuration Release
+
+      - name: Commit generated migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Backend/src/ATLAS.Infrastructure/Persistence/Migrations
+          if ! git diff --cached --quiet; then
+            git commit -m "Add initial EF Core schema migration"
+            git push origin HEAD:refactor/efcore-complete
+          fi

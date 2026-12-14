@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MySqlConnector;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -21,12 +20,6 @@ public sealed class MessagingIntegrationTests
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase");
         if (string.IsNullOrWhiteSpace(connectionString))
             return;
-
-        var connectionStringBuilder = new MySqlConnectionStringBuilder(connectionString)
-        {
-            SslMode = MySqlSslMode.None
-        };
-        connectionString = connectionStringBuilder.ConnectionString;
 
         var unique = Guid.NewGuid().ToString("N");
         var eventId = Guid.NewGuid();

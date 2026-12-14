@@ -12,93 +12,64 @@
 
 From the repository root:
 
-```powershell
-dotnet restore .\Backend\ATLAS.sln
-dotnet build .\Backend\ATLAS.sln
+    dotnet restore .\Backend\ATLAS.sln
+    dotnet build .\Backend\ATLAS.sln
 
-dotnet restore .\Frontend\ATLAS.Desktop.sln
-dotnet build .\Frontend\ATLAS.Desktop.sln
-```
+    dotnet restore .\Frontend\ATLAS.Desktop.sln
+    dotnet build .\Frontend\ATLAS.Desktop.sln
 
 ## Start MariaDB and create the database
 
-Make sure the MariaDB Windows service is running. Connect to it with HeidiSQL and create the database:
+Make sure the MariaDB Windows service is running. Connect to it with HeidiSQL and create an empty database named atlas using utf8mb4 character set and utf8mb4_unicode_ci collation. Do not create tables manually.
 
-```sql
-CREATE DATABASE IF NOT EXISTS atlas
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-```
+## Configure the local database secret
 
-## Create the initial database schema
+The API and Worker share the atlas-local-development .NET user-secrets ID. Run this PowerShell from the repository root to enter the setting without writing it into a source file or shell command history:
 
-Select the `atlas` database in HeidiSQL and run this file once:
+    $secret = Read-Host "Enter the local MariaDB connection settings" -AsSecureString
+    $plainSecret = [System.Net.NetworkCredential]::new("", $secret).Password
+    dotnet user-secrets set "ConnectionStrings:AtlasDatabase" $plainSecret --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
+    Remove-Variable secret, plainSecret
 
-Backend/database/migrations/001_initial_schema.sql
-
-The script creates the initial tables, relationships, indexes and three standard roles. It does not create a user account or a default password.
-
-Apply the remaining schema migrations once each, in order:
-
-- `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
-- `Backend/database/migrations/003_upgrade_database_queue.sql`
-
-If a migration version is already present in `schema_migrations`, do not run it again.
-
-## Configure the API connection
-
-Set the connection string in the current terminal using your local MariaDB credentials. Do not commit it to source files:
-
-```powershell
-$env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atlas;User=YOUR_LOCAL_DB_USER;Password=YOUR_LOCAL_DB_PASSWORD;"
-```
-
-## Generate EF Core classes
-
-Run this after the SQL schema has been applied:
-
-```powershell
-.\Backend\database\scripts\ScaffoldDatabase.ps1
-```
-
-This reads the real MariaDB schema and generates AtlasDbContext and entity classes under ATLAS.Infrastructure/Persistence. It does not change the database.
+The API's Development launch profile and the Worker's Development launch profile both load this same secrets store. Production must use a deployment secret store or environment variable.
 
 ## Run API, Worker and Desktop
 
-Terminal 1:
+Terminal 1 — API:
 
-```powershell
-dotnet run --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
-```
+    dotnet run --project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj
 
-Terminal 2 — Worker (using the same MariaDB connection string):
+The API applies EF Core migrations before opening its endpoints. For an existing ATLAS database, it adopts the previous schema only if all four legacy migration records and every expected table are present. This baseline path preserves existing rows; an incomplete or unknown schema causes startup to fail safely.
 
-```powershell
-dotnet run --project .\Backend\src\ATLAS.Worker\ATLAS.Worker.csproj
-```
+Terminal 2 — Worker:
+
+    dotnet run --project .\Backend\src\ATLAS.Worker\ATLAS.Worker.csproj
+
+Start the Worker after the API has completed schema initialization.
 
 Terminal 3 — Desktop:
 
-```powershell
-dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
-```
+    dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
 
 The Worker uses MariaDB as its queue. No RabbitMQ, Kafka, Redis or Docker installation is required.
 
-The API listens on http://127.0.0.1:5078 when launched with the supplied launch profile. Swagger is available at /swagger in Development. Liveness is available at /health/live; readiness includes the database check.
+The API listens on http://127.0.0.1:5078 when launched with the supplied launch profile. Swagger is available at /swagger in Development. Liveness is available at /health/live; readiness includes the database and EF Core migration checks.
 
 ## Run tests
 
-```powershell
-dotnet test .\Backend\ATLAS.sln
-```
+    dotnet test .\Backend\ATLAS.sln
+
+The MariaDB integration tests use ConnectionStrings__AtlasDatabase when supplied. Without it, database-dependent tests are skipped; architecture and API liveness tests still run.
 
 ## Changing the database
 
-- Add a new numbered SQL file in Backend/database/migrations.
-- Run the new SQL file in HeidiSQL.
-- Insert its version into schema_migrations at the end of the script.
-- Run ScaffoldDatabase.ps1 again.
-- Build and test the backend.
+1. Update the EF Core entity configuration in Infrastructure.
+2. Create a new migration:
 
-Never edit a migration that has already been applied. Do not use EF Core migrations or EnsureCreated; SQL is the only schema source of truth.
+       dotnet ef migrations add DescribeTheChange --project .\Backend\src\ATLAS.Infrastructure\ATLAS.Infrastructure.csproj --startup-project .\Backend\src\ATLAS.Api\ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence\Migrations
+
+3. Review the generated C# migration and model snapshot.
+4. Build and test the Backend.
+5. Apply the migration by starting the API, or use dotnet ef database update after setting ConnectionStrings__AtlasDatabase in the current terminal.
+
+Never edit a migration that has already been applied. Do not add handwritten SQL schema scripts, raw SQL queries or direct ADO.NET database access.

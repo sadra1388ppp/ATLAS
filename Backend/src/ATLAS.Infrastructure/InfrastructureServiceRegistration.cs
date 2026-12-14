@@ -19,34 +19,28 @@ public static class InfrastructureServiceRegistration
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString =
-            configuration.GetConnectionString("AtlasDatabase");
+        var connectionString = configuration.GetConnectionString("AtlasDatabase");
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             services.AddHealthChecks().AddCheck(
                 "database-configuration",
                 () => HealthCheckResult.Unhealthy(
-                    "ConnectionStrings:AtlasDatabase is not configured."),
+                    "The local database credential is missing. Configure ConnectionStrings:AtlasDatabase using .NET user-secrets or an environment variable."),
                 tags: new[] { "ready" });
 
             return services;
         }
 
-        var configuredServerVersion =
-            configuration["Database:ServerVersion"] ?? "11.4.0";
-
+        var configuredServerVersion = configuration["Database:ServerVersion"] ?? "11.4.0";
         if (!Version.TryParse(configuredServerVersion, out var serverVersion))
-        {
-            throw new InvalidOperationException(
-                "Database:ServerVersion must be a valid version such as 11.4.0.");
-        }
+            throw new InvalidOperationException("Database:ServerVersion must be a valid MariaDB version.");
 
-        services.AddDbContextFactory<AtlasDbContext>(options =>
-            options.UseMySql(
-                connectionString,
-                new MariaDbServerVersion(serverVersion)));
+        void ConfigureDbContext(DbContextOptionsBuilder options) =>
+            options.UseMySql(connectionString, new MariaDbServerVersion(serverVersion));
 
+        services.AddDbContextFactory<AtlasDbContext>(ConfigureDbContext);
+        services.AddScoped<AtlasDatabaseMigrator>();
         services.AddScoped<IDashboardReadService, DashboardReadService>();
         services.AddScoped<IUserDirectoryReadService, UserDirectoryReadService>();
         services.AddScoped<IBranchReadService, BranchReadService>();
@@ -54,9 +48,7 @@ public static class InfrastructureServiceRegistration
         services.AddScoped<IUnitOfWork, AtlasUnitOfWork>();
 
         services.AddHealthChecks()
-            .AddCheck<MariaDbHealthCheck>(
-                "mariadb",
-                tags: new[] { "ready" });
+            .AddCheck<MariaDbHealthCheck>("mariadb", tags: new[] { "ready" });
 
         return services;
     }

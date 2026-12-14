@@ -1,64 +1,61 @@
 # ATLAS Database Design
 
-## Purpose
+## Persistence approach
 
-This is the initial database design for ATLAS. It intentionally stays small and understandable. The SQL migration files under Backend/database/migrations are the source of truth.
+ATLAS uses MariaDB with Entity Framework Core 10 Code-First migrations. C# entity configuration and committed EF Core migrations under Backend/src/ATLAS.Infrastructure/Persistence are the only schema definition. Application code expresses reads and writes through DbContext, LINQ, tracked entities and EF Core set-based operations.
 
-## Scope of the first version
+There are no handwritten SQL migration files, scaffold scripts, raw SQL queries or direct ADO.NET database commands in the application source.
 
-One ATLAS installation manages one organization, with multiple branches and departments. Independent companies in one shared database (multi-tenancy) are not part of this first version.
-
-The first version contains these tables (work_tasks stores ordinary work items):
+## First-version tables
 
 | Table | What it stores |
 |---|---|
 | users | Usernames, password hashes and account status |
 | roles | Administrator, Manager and Employee roles |
-| permissions | The list of available actions in the system |
-| user_roles | Which roles belong to each user |
-| role_permissions | Which actions each role is allowed to perform |
+| permissions | The list of available actions |
+| user_roles | Roles assigned to each account |
+| role_permissions | Permissions granted to each role |
 | branches | Organization branches |
 | departments | Departments and optional parent departments |
-| employees | Employee details and optional linked user account |
+| employees | Employee details and optional linked account |
 | request_types | Categories of operational requests |
 | requests | Requests, their owner, assignee, status and priority |
-| request_history | Status, assignment and other request changes |
+| request_history | Request status, assignment and other changes |
 | work_tasks | Work items, optionally linked to a request |
 | notifications | Notifications belonging to a user |
-| audit_logs | A simple history of important system actions |
+| audit_logs | Important system actions |
+| outbox_messages | Events committed atomically with application changes |
+| inbox_messages | Processed message IDs per consumer |
 
-## Basic design rules
+The legacy schema_migrations table is read only during one-time database adoption. EF Core maintains its own __EFMigrationsHistory table.
 
-- Primary keys use auto-incrementing BIGINT; this is simple to read and works well for this single-database installation.
-- Foreign keys protect relationships between tables.
-- Unique constraints prevent duplicate usernames, branch codes, employee numbers and request numbers.
-- Indexes support common lookups: active users, branch departments, request status, assigned work, notifications and audit history.
+## Design rules
+
+- Primary keys use auto-incrementing BIGINT values where appropriate.
+- Foreign keys protect relational integrity.
+- Unique constraints prevent duplicate usernames, role codes, branch codes, employee numbers and request numbers.
+- Indexes support user filtering, branch/department lookups, request status, assigned work, notifications, audit history and queue processing.
 - Tables use InnoDB and utf8mb4.
 - Timestamps use DATETIME(6) and are stored as UTC.
 - Priority is a number from 1 to 5.
-- Status values are stored as text, not MariaDB ENUM, so new states can be introduced with an application update.
-- Users are deactivated rather than physically deleted. Request history and audit logs are retained.
-- Passwords are never stored as plain text; only the password hash is stored.
+- Status values are stored as text rather than MariaDB ENUM.
+- Users are deactivated rather than physically deleted when their history must be retained.
+- Passwords are never stored as plain text; only password hashes are stored.
 
-## Database-First workflow
+## Existing database adoption
 
-1. Write a numbered SQL migration.
-2. Run it in HeidiSQL against the local MariaDB database.
-3. Confirm that the migration version appears in schema_migrations.
-4. Run the EF Core scaffold script.
-5. Review the generated classes and build/test the backend.
+The first EF Core migration represents the existing ATLAS schema. On startup, the API checks for all four legacy migration records and verifies all legacy application tables using EF Core queries. When that exact schema is present and the EF history table is not initialized, ATLAS creates the EF history table using EF Core's migration services and records the baseline using an EF entity insert.
 
-EF Core migrations are deliberately not used. There must be only one source of truth: the SQL schema.
+The adoption path does not drop tables, delete rows, or run the initial create operations against an existing database. If the schema is incomplete or does not match the known legacy baseline, startup fails instead of guessing.
 
-## Asynchronous messaging persistence
+## New database setup
 
-| Table | What it stores |
-|---|---|
-| outbox_messages | Events committed atomically with application data changes, pending/published status, retry schedule and lease |
-| inbox_messages | Processed message IDs per consumer to prevent duplicate database side effects |
+Create an empty atlas database in HeidiSQL with utf8mb4 collation, configure the local connection value through .NET user-secrets, and start the API. The API applies the initial EF Core migration. No SQL scripts need to be copied into HeidiSQL.
 
-Outbox/inbox persistence supports at-least-once delivery with idempotent database consumption. Message retention and archival remain an operational policy to define before production scale.
+## Schema changes
 
-## Scope boundary
+Create a new C# migration whenever the entity model or relational configuration changes. Review generated operations and the model snapshot, run the backend tests, and deploy the migration through EF Core. Never edit an applied migration; create a later migration instead.
 
-Generic workflow designers, document storage, financial modules, inventory, procurement, multi-tenancy, Kafka and reporting warehouses remain deferred until their requirements are confirmed.
+## Messaging persistence
+
+The MariaDB outbox and inbox support at-least-once delivery with idempotent database consumption. Message retention and archival remain operational policies to define before production scale.

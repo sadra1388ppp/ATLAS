@@ -133,6 +133,24 @@ public sealed class AtlasDbContext(
         ConfigureRelationships(modelBuilder);
         ConfigureSeedData(modelBuilder);
 
+        var unsupportedCollectionProperties = modelBuilder.Model.GetEntityTypes()
+            .SelectMany(entity => entity.GetProperties())
+            .Where(property =>
+                property.IsPrimitiveCollection ||
+                (property.ClrType != typeof(string) &&
+                 property.ClrType != typeof(byte[]) &&
+                 typeof(System.Collections.IEnumerable).IsAssignableFrom(property.ClrType)))
+            .Select(property =>
+                $"{property.DeclaringType.DisplayName()}.{property.Name} ({property.ClrType.FullName})")
+            .ToArray();
+
+        if (unsupportedCollectionProperties.Length > 0)
+        {
+            throw new InvalidOperationException(
+                "ATLAS EF Core entity properties cannot be collection-valued: " +
+                string.Join("; ", unsupportedCollectionProperties));
+        }
+
         foreach (var property in modelBuilder.Model.GetEntityTypes()
                      .SelectMany(entity => entity.GetProperties()))
         {

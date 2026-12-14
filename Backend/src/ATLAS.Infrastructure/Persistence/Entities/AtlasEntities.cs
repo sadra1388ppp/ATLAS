@@ -119,7 +119,7 @@ public sealed class RequestEntity
     [Column("assigned_to_user_id")] public long? AssignedToUserId { get; set; }
     [Column("department_id")] public long? DepartmentId { get; set; }
     [Column("title"), MaxLength(240)] public string Title { get; set; } = "";
-    [Column("description"), Column(TypeName = "text")] public string? Description { get; set; }
+    [Column("description", TypeName = "text")] public string? Description { get; set; }
     [Column("status"), MaxLength(24)] public string Status { get; set; } = "new";
     [Column("priority")] public byte Priority { get; set; } = 3;
     [Column("due_at_utc")] public DateTime? DueAtUtc { get; set; }

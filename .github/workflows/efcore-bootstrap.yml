@@ -64,7 +64,7 @@ jobs:
       - name: Generate the initial EF Core migration
         run: |
           if ! find Backend/src/ATLAS.Infrastructure/Persistence/Migrations -maxdepth 1 -name '*_InitialAtlasSchema.cs' 2>/dev/null | grep -q .; then
-            dotnet ef migrations add InitialAtlasSchema --no-build --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations
+            dotnet ef migrations add InitialAtlasSchema --no-build --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations --verbose
           fi
 
       - name: Apply EF Core migrations to a clean MariaDB database

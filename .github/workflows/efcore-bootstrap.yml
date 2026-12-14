@@ -74,6 +74,16 @@ jobs:
             dotnet ef migrations add InitialAtlasSchema --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext --output-dir Persistence/Migrations --verbose
           fi
 
+      - name: Commit generated EF Core migration for review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Backend/src/ATLAS.Infrastructure/Persistence/Migrations
+          if ! git diff --cached --quiet; then
+            git commit -m "Add initial EF Core schema migration"
+            git push origin HEAD:refactor/efcore-complete
+          fi
+
       - name: Apply EF Core migrations to a clean MariaDB database
         run: dotnet ef database update --project Backend/src/ATLAS.Infrastructure/ATLAS.Infrastructure.csproj --startup-project Backend/src/ATLAS.Api/ATLAS.Api.csproj --context AtlasDbContext
 
@@ -86,12 +96,4 @@ jobs:
       - name: Run architecture tests
         run: dotnet run --project Backend/tests/ATLAS.ArchitectureTests/ATLAS.ArchitectureTests.csproj --configuration Release --no-build
 
-      - name: Commit generated migration
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Backend/src/ATLAS.Infrastructure/Persistence/Migrations
-          if ! git diff --cached --quiet; then
-            git commit -m "Add initial EF Core schema migration"
-            git push origin HEAD:refactor/efcore-complete
-          fi
+

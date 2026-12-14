@@ -10,10 +10,10 @@ public sealed class HealthEndpointTests : IDisposable
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests()
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-            builder.UseEnvironment("Testing"));
+        _factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
         _client = _factory.CreateClient();
     }
 

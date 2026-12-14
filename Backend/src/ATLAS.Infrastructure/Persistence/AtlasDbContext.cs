@@ -256,10 +256,13 @@ public sealed class AtlasDbContext(
             "tasks.view", "notifications.view"
         };
 
-        modelBuilder.Entity<RolePermissionEntity>().HasData(
-            adminPermissions.Select(code => new RolePermissionEntity { RoleId = 1, PermissionCode = code })
-                .Concat(managerPermissions.Select(code => new RolePermissionEntity { RoleId = 2, PermissionCode = code }))
-                .Concat(employeePermissions.Select(code => new RolePermissionEntity { RoleId = 3, PermissionCode = code })));
+        var rolePermissions = adminPermissions
+            .Select(code => new RolePermissionEntity { RoleId = 1, PermissionCode = code })
+            .Concat(managerPermissions.Select(code => new RolePermissionEntity { RoleId = 2, PermissionCode = code }))
+            .Concat(employeePermissions.Select(code => new RolePermissionEntity { RoleId = 3, PermissionCode = code }))
+            .ToArray();
+
+        modelBuilder.Entity<RolePermissionEntity>().HasData(rolePermissions);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

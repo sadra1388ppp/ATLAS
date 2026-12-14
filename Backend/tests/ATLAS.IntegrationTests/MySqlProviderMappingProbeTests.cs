@@ -1,7 +1,6 @@
 using ATLAS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -48,8 +47,10 @@ public sealed class MySqlProviderMappingProbeTests
         var snapshotType = typeof(AtlasDbContext).Assembly.GetType(
             "ATLAS.Infrastructure.Persistence.Migrations.AtlasDbContextModelSnapshot",
             throwOnError: true)!;
-        var snapshot = (ModelSnapshot)Activator.CreateInstance(snapshotType, nonPublic: true)!;
-        var model = snapshot.Model;
+        var snapshot = Activator.CreateInstance(snapshotType, nonPublic: true)!;
+        var modelProperty = snapshotType.GetProperty("Model")
+            ?? throw new InvalidOperationException("The generated EF Core model snapshot does not expose its model.");
+        var model = (IModel)modelProperty.GetValue(snapshot)!;
 
         foreach (var property in model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {

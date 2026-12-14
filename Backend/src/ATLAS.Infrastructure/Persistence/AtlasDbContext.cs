@@ -41,7 +41,6 @@ public sealed class AtlasDbContext(
         modelBuilder.Entity<BranchEntity>().HasIndex(x => x.Code).IsUnique().HasDatabaseName("uq_branches_code");
         modelBuilder.Entity<BranchEntity>().HasIndex(x => x.IsActive).HasDatabaseName("ix_branches_active");
         modelBuilder.Entity<DepartmentEntity>().HasIndex(x => new { x.BranchId, x.Code }).IsUnique().HasDatabaseName("uq_departments_branch_code");
-        modelBuilder.Entity<DepartmentEntity>().HasIndex(x => new { x.BranchId, x.Id }).IsUnique().HasDatabaseName("uq_departments_branch_id");
         modelBuilder.Entity<DepartmentEntity>().HasIndex(x => new { x.BranchId, x.ParentDepartmentId }).HasDatabaseName("ix_departments_parent");
         modelBuilder.Entity<EmployeeEntity>().HasIndex(x => x.UserId).IsUnique().HasDatabaseName("uq_employees_user");
         modelBuilder.Entity<EmployeeEntity>().HasIndex(x => x.EmployeeNumber).IsUnique().HasDatabaseName("uq_employees_number");
@@ -63,6 +62,62 @@ public sealed class AtlasDbContext(
         modelBuilder.Entity<AuditLogEntity>().HasIndex(x => new { x.UserId, x.CreatedAtUtc }).HasDatabaseName("ix_audit_logs_user_date");
         modelBuilder.Entity<OutboxMessageEntity>().HasIndex(x => new { x.ProcessedAtUtc, x.DeadLetteredAtUtc, x.NextAttemptAtUtc, x.LockedUntilUtc, x.CreatedAtUtc }).HasDatabaseName("ix_outbox_queue_ready");
         modelBuilder.Entity<InboxMessageEntity>().HasIndex(x => x.ProcessedAtUtc).HasDatabaseName("ix_inbox_processed_at");
+
+        modelBuilder.Entity<DepartmentEntity>()
+            .HasAlternateKey(x => new { x.BranchId, x.Id })
+            .HasName("uq_departments_branch_id");
+
+        modelBuilder.Entity<UserRoleEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<UserRoleEntity>().HasOne<RoleEntity>().WithMany()
+            .HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RolePermissionEntity>().HasOne<RoleEntity>().WithMany()
+            .HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RolePermissionEntity>().HasOne<PermissionEntity>().WithMany()
+            .HasForeignKey(x => x.PermissionCode).HasPrincipalKey(x => x.Code)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DepartmentEntity>().HasOne<BranchEntity>().WithMany()
+            .HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DepartmentEntity>().HasOne<DepartmentEntity>().WithMany()
+            .HasForeignKey(x => new { x.BranchId, x.ParentDepartmentId })
+            .HasPrincipalKey(x => new { x.BranchId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<EmployeeEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<EmployeeEntity>().HasOne<BranchEntity>().WithMany()
+            .HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<EmployeeEntity>().HasOne<DepartmentEntity>().WithMany()
+            .HasForeignKey(x => new { x.BranchId, x.DepartmentId })
+            .HasPrincipalKey(x => new { x.BranchId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RequestEntity>().HasOne<RequestTypeEntity>().WithMany()
+            .HasForeignKey(x => x.RequestTypeId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.AssignedToUserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEntity>().HasOne<DepartmentEntity>().WithMany()
+            .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RequestHistoryEntity>().HasOne<RequestEntity>().WithMany()
+            .HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestHistoryEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.ChangedByUserId).OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<WorkTaskEntity>().HasOne<RequestEntity>().WithMany()
+            .HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WorkTaskEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WorkTaskEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.AssignedToUserId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<NotificationEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AuditLogEntity>().HasOne<UserEntity>().WithMany()
+            .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
 
     }
 }

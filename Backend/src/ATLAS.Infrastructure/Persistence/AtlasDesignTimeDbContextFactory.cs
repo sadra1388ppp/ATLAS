@@ -11,13 +11,18 @@ public sealed class AtlasDesignTimeDbContextFactory
     {
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets(typeof(AtlasDesignTimeDbContextFactory).Assembly, optional: true)
-            .AddEnvironmentVariables()
             .Build();
 
         var connectionString =
-            configuration.GetConnectionString("AtlasDatabase") ?? string.Empty;
+            Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase")
+            ?? configuration.GetConnectionString("AtlasDatabase")
+            ?? string.Empty;
 
-        var serverVersionText = configuration["Database:ServerVersion"] ?? "11.4.0";
+        var serverVersionText =
+            Environment.GetEnvironmentVariable("Database__ServerVersion")
+            ?? configuration["Database:ServerVersion"]
+            ?? "11.4.0";
+
         if (!Version.TryParse(serverVersionText, out var serverVersion))
             throw new InvalidOperationException("Database:ServerVersion must be a valid MariaDB version.");
 

@@ -10,7 +10,7 @@ public sealed class AtlasDesignTimeDbContextFactory
     public AtlasDbContext CreateDbContext(string[] args)
     {
         var configuration = new ConfigurationBuilder()
-            .AddUserSecrets("atlas-api-local-development", optional: true)
+            .AddUserSecrets(typeof(AtlasDesignTimeDbContextFactory).Assembly, optional: true)
             .AddEnvironmentVariables()
             .Build();
 

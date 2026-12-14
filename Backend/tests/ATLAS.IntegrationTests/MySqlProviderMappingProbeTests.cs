@@ -6,6 +6,7 @@ namespace ATLAS.IntegrationTests;
 
 public sealed class MySqlProviderMappingProbeTests
 {
+    // This probe isolates provider type mapping from the application model.
     [Fact]
     public void MySql_provider_maps_a_plain_string_property()
     {

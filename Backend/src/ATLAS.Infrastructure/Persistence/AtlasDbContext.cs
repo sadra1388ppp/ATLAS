@@ -64,8 +64,5 @@ public sealed class AtlasDbContext(
         modelBuilder.Entity<OutboxMessageEntity>().HasIndex(x => new { x.ProcessedAtUtc, x.DeadLetteredAtUtc, x.NextAttemptAtUtc, x.LockedUntilUtc, x.CreatedAtUtc }).HasDatabaseName("ix_outbox_queue_ready");
         modelBuilder.Entity<InboxMessageEntity>().HasIndex(x => x.ProcessedAtUtc).HasDatabaseName("ix_inbox_processed_at");
 
-        modelBuilder.Entity<DepartmentEntity>()
-            .HasAlternateKey(x => new { x.BranchId, x.Id })
-            .HasName("uq_departments_branch_id");
     }
 }

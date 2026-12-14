@@ -113,7 +113,8 @@ public sealed class AtlasDbContext(
 
         modelBuilder.Entity<OutboxMessageEntity>()
             .Property(x => x.EventId)
-            .HasColumnType("char(36)");
+            .HasMaxLength(36)
+            .IsFixedLength();
         modelBuilder.Entity<OutboxMessageEntity>().HasIndex(x => new
             {
                 x.ProcessedAtUtc,
@@ -126,7 +127,8 @@ public sealed class AtlasDbContext(
 
         modelBuilder.Entity<InboxMessageEntity>()
             .Property(x => x.MessageId)
-            .HasColumnType("char(36)");
+            .HasMaxLength(36)
+            .IsFixedLength();
         modelBuilder.Entity<InboxMessageEntity>().HasIndex(x => x.ProcessedAtUtc)
             .HasDatabaseName("ix_inbox_processed_at");
 

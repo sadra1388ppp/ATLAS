@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ATLAS.Contracts.Messaging;
 using ATLAS.Infrastructure.Persistence;
 using ATLAS.Infrastructure.Persistence.Entities;
 

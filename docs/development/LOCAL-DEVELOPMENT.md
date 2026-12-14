@@ -57,7 +57,8 @@ The API listens on http://127.0.0.1:5078 when launched with the supplied launch 
 
 ## Run tests
 
-    dotnet test .\Backend\ATLAS.sln
+    dotnet run --project .\Backend\tests\ATLAS.IntegrationTests\ATLAS.IntegrationTests.csproj --configuration Release
+    dotnet run --project .\Backend\tests\ATLAS.ArchitectureTests\ATLAS.ArchitectureTests.csproj --configuration Release
 
 The MariaDB integration tests use ConnectionStrings__AtlasDatabase when supplied. Without it, database-dependent tests are skipped; architecture and API liveness tests still run.
 

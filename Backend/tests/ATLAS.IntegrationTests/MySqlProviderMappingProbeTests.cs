@@ -1,3 +1,4 @@
+using ATLAS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
@@ -10,6 +11,35 @@ public sealed class MySqlProviderMappingProbeTests
         Environment.GetEnvironmentVariable("ConnectionStrings__AtlasDatabase")
         ?? throw new InvalidOperationException(
             "The isolated provider probe requires the ephemeral CI database configuration.");
+
+    [Fact]
+    public void Atlas_context_maps_every_property_in_the_complete_relational_model()
+    {
+        var options = new DbContextOptionsBuilder<AtlasDbContext>()
+            .UseMySql(ConnectionString, new MariaDbServerVersion(new Version(11, 4, 0)))
+            .Options;
+
+        using var db = new AtlasDbContext(options);
+        var properties = db.Model.GetEntityTypes()
+            .SelectMany(entity => entity.GetProperties())
+            .ToArray();
+
+        foreach (var property in properties)
+        {
+            try
+            {
+                _ = property.GetColumnType();
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to map {property.DeclaringType.DisplayName()}.{property.Name} ({property.ClrType.FullName}).",
+                    exception);
+            }
+        }
+
+        Assert.NotNull(db.Model.GetRelationalModel());
+    }
 
     [Fact]
     public void MySql_provider_maps_a_plain_string_property() =>

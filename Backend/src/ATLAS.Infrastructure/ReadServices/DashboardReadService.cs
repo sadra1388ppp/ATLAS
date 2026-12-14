@@ -36,7 +36,7 @@ public sealed class DashboardReadService(
         return await (
             from audit in db.AuditLogs.AsNoTracking()
             join user in db.Users.AsNoTracking()
-                on audit.UserId equals user.Id into userGroup
+                on audit.UserId equals (long?)user.Id into userGroup
             from user in userGroup.DefaultIfEmpty()
             orderby audit.CreatedAtUtc descending, audit.Id descending
             select new RecentActivityEntry(

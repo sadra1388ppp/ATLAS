@@ -161,27 +161,6 @@ public sealed class AtlasDbContext(
                 property.SetPrecision(6);
         }
 
-        // Resolve every scalar mapping while entity/property names are still available.
-        // Some provider failures otherwise surface later in relational model creation
-        // without identifying which entity property caused the failure.
-        foreach (var property in modelBuilder.Model.GetEntityTypes()
-                     .SelectMany(entity => entity.GetProperties()))
-        {
-            try
-            {
-                _ = property.GetTypeMapping();
-            }
-            catch (Exception exception)
-            {
-                var storeType = property.FindAnnotation("Relational:ColumnType")?.Value?.ToString()
-                    ?? "<provider default>";
-                var maxLength = property.GetMaxLength()?.ToString() ?? "<none>";
-                throw new InvalidOperationException(
-                    $"EF Core provider could not map {property.DeclaringType.DisplayName()}.{property.Name}; " +
-                    $"CLR type={property.ClrType.FullName}; store type={storeType}; max length={maxLength}.",
-                    exception);
-            }
-        }
     }
 
     private static void ConfigureRelationships(ModelBuilder modelBuilder)

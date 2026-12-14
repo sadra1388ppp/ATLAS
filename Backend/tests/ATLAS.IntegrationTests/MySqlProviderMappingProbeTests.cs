@@ -1,6 +1,7 @@
 using ATLAS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace ATLAS.IntegrationTests;
@@ -39,6 +40,32 @@ public sealed class MySqlProviderMappingProbeTests
         }
 
         Assert.NotNull(db.Model.GetRelationalModel());
+    }
+
+    [Fact]
+    public void Generated_migration_snapshot_builds_a_complete_relational_model()
+    {
+        var snapshotType = typeof(AtlasDbContext).Assembly.GetType(
+            "ATLAS.Infrastructure.Persistence.Migrations.AtlasDbContextModelSnapshot",
+            throwOnError: true)!;
+        var snapshot = (ModelSnapshot)Activator.CreateInstance(snapshotType, nonPublic: true)!;
+        var model = snapshot.Model;
+
+        foreach (var property in model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
+        {
+            try
+            {
+                _ = property.GetColumnType();
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException(
+                    $"Snapshot failed to map {property.DeclaringType.DisplayName()}.{property.Name} ({property.ClrType.FullName}).",
+                    exception);
+            }
+        }
+
+        Assert.NotNull(model.GetRelationalModel());
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using ATLAS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
@@ -50,7 +51,13 @@ public sealed class MySqlProviderMappingProbeTests
         var snapshot = Activator.CreateInstance(snapshotType, nonPublic: true)!;
         var modelProperty = snapshotType.GetProperty("Model")
             ?? throw new InvalidOperationException("The generated EF Core model snapshot does not expose its model.");
-        var model = (IModel)modelProperty.GetValue(snapshot)!;
+        var snapshotModel = (IModel)modelProperty.GetValue(snapshot)!;
+
+        var options = new DbContextOptionsBuilder<AtlasDbContext>()
+            .UseMySql(ConnectionString, new MariaDbServerVersion(new Version(11, 4, 0)))
+            .Options;
+        using var db = new AtlasDbContext(options);
+        var model = db.GetService<IModelRuntimeInitializer>().Initialize(snapshotModel);
 
         foreach (var property in model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {

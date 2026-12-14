@@ -147,7 +147,7 @@ public sealed class WorkTaskEntity
     [Key, Column("id"), DatabaseGenerated(DatabaseGeneratedOption.Identity)] public long Id { get; set; }
     [Column("request_id")] public long? RequestId { get; set; }
     [Column("title"), MaxLength(240)] public string Title { get; set; } = "";
-    [Column("description"), Column(TypeName = "text")] public string? Description { get; set; }
+    [Column("description", TypeName = "text")] public string? Description { get; set; }
     [Column("created_by_user_id")] public long CreatedByUserId { get; set; }
     [Column("assigned_to_user_id")] public long? AssignedToUserId { get; set; }
     [Column("status"), MaxLength(24)] public string Status { get; set; } = "new";
@@ -189,7 +189,7 @@ public sealed class OutboxMessageEntity
 {
     [Key, Column("event_id"), MaxLength(36)] public string EventId { get; set; } = "";
     [Column("event_type"), MaxLength(160)] public string EventType { get; set; } = "";
-    [Column("payload"), Column(TypeName = "longtext")] public string Payload { get; set; } = "";
+    [Column("payload", TypeName = "longtext")] public string Payload { get; set; } = "";
     [Column("occurred_at_utc")] public DateTime OccurredAtUtc { get; set; }
     [Column("created_at_utc")] public DateTime CreatedAtUtc { get; set; }
     [Column("next_attempt_at_utc")] public DateTime NextAttemptAtUtc { get; set; }

@@ -2,12 +2,11 @@ using ATLAS.Application.Messaging;
 using ATLAS.Contracts.Messaging;
 using ATLAS.Infrastructure;
 using ATLAS.Infrastructure.Persistence;
+using ATLAS.Infrastructure.Persistence.Entities;
 using ATLAS.Worker.Messaging;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MySqlConnector;
 using Xunit;
@@ -31,6 +30,7 @@ public sealed class MessagingIntegrationTests
 
         var unique = Guid.NewGuid().ToString("N");
         var eventId = Guid.NewGuid();
+        var eventIdText = eventId.ToString("D");
         var title = $"ATLAS queue test {unique}";
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
@@ -66,30 +66,27 @@ public sealed class MessagingIntegrationTests
                 var db = scope.ServiceProvider.GetRequiredService<AtlasDbContext>();
                 var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
                 var outbox = scope.ServiceProvider.GetRequiredService<IOutboxWriter>();
+
                 await unit.ExecuteInTransactionAsync(async ct =>
                 {
-                    var connection = db.Database.GetDbConnection();
-                    var transaction = db.Database.CurrentTransaction!.GetDbTransaction();
-                    await using (var insert = connection.CreateCommand())
+                    var user = new UserEntity
                     {
-                        insert.Transaction = transaction;
-                        insert.CommandText = """
-                            INSERT INTO users (username, password_hash, display_name, email, is_active)
-                            VALUES (@username, 'integration-test-only', 'Queue Test User', @email, 1);
-                            """;
-                        Add(insert, "@username", $"it_{unique}");
-                        Add(insert, "@email", $"it_{unique}@example.test");
-                        await insert.ExecuteNonQueryAsync(ct);
-                    }
-                    await using (var identity = connection.CreateCommand())
-                    {
-                        identity.Transaction = transaction;
-                        identity.CommandText = "SELECT LAST_INSERT_ID();";
-                        userId = Convert.ToInt64(await identity.ExecuteScalarAsync(ct));
-                    }
+                        Username = $"it_{unique}",
+                        PasswordHash = "integration-test-only",
+                        DisplayName = "Queue Test User",
+                        Email = $"it_{unique}@example.test",
+                        IsActive = true,
+                        CreatedAtUtc = DateTime.UtcNow,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    };
+
+                    db.Users.Add(user);
+                    await db.SaveChangesAsync(ct);
+                    userId = user.Id;
+
                     await outbox.EnqueueAsync(new NotificationRequestedIntegrationEvent(
                         eventId, DateTimeOffset.UtcNow, userId, title,
-                        "Created by MariaDB queue integration test.", "integration-test"), ct);
+                        "Created by EF Core queue integration test.", "integration-test"), ct);
                 }, token);
             }
 
@@ -97,77 +94,75 @@ public sealed class MessagingIntegrationTests
             started = true;
             var completed = false;
             var deadline = DateTime.UtcNow.AddSeconds(25);
+
             while (!completed && DateTime.UtcNow < deadline)
             {
                 await using var db = await contextFactory.CreateDbContextAsync(token);
-                await db.Database.OpenConnectionAsync(token);
-                await using var command = db.Database.GetDbConnection().CreateCommand();
-                command.CommandText = """
-                    SELECT
-                      (SELECT COUNT(*) FROM notifications WHERE user_id = @userId AND title = @title),
-                      (SELECT COUNT(*) FROM inbox_messages WHERE consumer_name = 'ATLAS.Worker' AND message_id = @eventId),
-                      (SELECT COUNT(*) FROM outbox_messages WHERE event_id = @eventId AND processed_at_utc IS NOT NULL);
-                    """;
-                Add(command, "@userId", userId);
-                Add(command, "@title", title);
-                Add(command, "@eventId", eventId.ToString("D"));
-                await using var reader = await command.ExecuteReaderAsync(token);
-                if (await reader.ReadAsync(token))
-                    completed = Convert.ToInt32(reader.GetValue(0)) == 1 &&
-                                Convert.ToInt32(reader.GetValue(1)) == 1 &&
-                                Convert.ToInt32(reader.GetValue(2)) == 1;
-                if (!completed) await Task.Delay(150, token);
+                var notificationCount = await db.Notifications.LongCountAsync(
+                    x => x.UserId == userId && x.Title == title, token);
+                var inboxCount = await db.InboxMessages.LongCountAsync(
+                    x => x.ConsumerName == "ATLAS.Worker" && x.MessageId == eventIdText, token);
+                var processedCount = await db.OutboxMessages.LongCountAsync(
+                    x => x.EventId == eventIdText && x.ProcessedAtUtc != null, token);
+
+                completed = notificationCount == 1 && inboxCount == 1 && processedCount == 1;
+                if (!completed)
+                    await Task.Delay(150, token);
             }
 
             if (!completed)
             {
-                await using var diagnosticDb = await contextFactory.CreateDbContextAsync(CancellationToken.None);
-                await diagnosticDb.Database.OpenConnectionAsync(CancellationToken.None);
-                await using var diagnostic = diagnosticDb.Database.GetDbConnection().CreateCommand();
-                diagnostic.CommandText = """
-                    SELECT attempt_count, COALESCE(last_error, '<none>'),
-                           COALESCE(CAST(processed_at_utc AS CHAR), '<null>'),
-                           COALESCE(CAST(dead_lettered_at_utc AS CHAR), '<null>')
-                    FROM outbox_messages WHERE event_id = @eventId;
-                    """;
-                Add(diagnostic, "@eventId", eventId.ToString("D"));
-                await using var reader = await diagnostic.ExecuteReaderAsync(CancellationToken.None);
-                var details = await reader.ReadAsync(CancellationToken.None)
-                    ? $"attempts={reader.GetValue(0)}, lastError={reader.GetValue(1)}, processedAt={reader.GetValue(2)}, deadLetteredAt={reader.GetValue(3)}"
-                    : "outbox row not found";
+                await using var diagnosticDb =
+                    await contextFactory.CreateDbContextAsync(CancellationToken.None);
+                var diagnostic = await diagnosticDb.OutboxMessages
+                    .AsNoTracking()
+                    .Where(x => x.EventId == eventIdText)
+                    .Select(x => new
+                    {
+                        x.AttemptCount,
+                        x.LastError,
+                        x.ProcessedAtUtc,
+                        x.DeadLetteredAtUtc
+                    })
+                    .SingleOrDefaultAsync(CancellationToken.None);
+
+                var details = diagnostic is null
+                    ? "outbox row not found"
+                    : $"attempts={diagnostic.AttemptCount}, lastError={diagnostic.LastError ?? "<none>"}, processedAt={diagnostic.ProcessedAtUtc?.ToString("O") ?? "<null>"}, deadLetteredAt={diagnostic.DeadLetteredAtUtc?.ToString("O") ?? "<null>"}";
+
                 Assert.Fail($"Database queue did not process the event. {details}");
             }
         }
         finally
         {
-            if (started) await worker.StopAsync(CancellationToken.None);
+            if (started)
+                await worker.StopAsync(CancellationToken.None);
+
             await using var db = await contextFactory.CreateDbContextAsync(CancellationToken.None);
-            await db.Database.OpenConnectionAsync(CancellationToken.None);
-            var connection = db.Database.GetDbConnection();
-            await using var transaction = await connection.BeginTransactionAsync(CancellationToken.None);
-            await Cleanup(connection, transaction, "DELETE FROM notifications WHERE user_id = @userId;", ("@userId", userId));
-            await Cleanup(connection, transaction, "DELETE FROM inbox_messages WHERE message_id = @eventId;", ("@eventId", eventId.ToString("D")));
-            await Cleanup(connection, transaction, "DELETE FROM outbox_messages WHERE event_id = @eventId;", ("@eventId", eventId.ToString("D")));
-            if (userId > 0) await Cleanup(connection, transaction, "DELETE FROM users WHERE id = @userId;", ("@userId", userId));
-            await transaction.CommitAsync(CancellationToken.None);
+            var notifications = await db.Notifications
+                .Where(x => x.UserId == userId && x.Title == title)
+                .ToListAsync(CancellationToken.None);
+            db.Notifications.RemoveRange(notifications);
+
+            var inbox = await db.InboxMessages
+                .Where(x => x.MessageId == eventIdText)
+                .ToListAsync(CancellationToken.None);
+            db.InboxMessages.RemoveRange(inbox);
+
+            var outboxRows = await db.OutboxMessages
+                .Where(x => x.EventId == eventIdText)
+                .ToListAsync(CancellationToken.None);
+            db.OutboxMessages.RemoveRange(outboxRows);
+
+            if (userId > 0)
+            {
+                var user = await db.Users.SingleOrDefaultAsync(
+                    x => x.Id == userId, CancellationToken.None);
+                if (user is not null)
+                    db.Users.Remove(user);
+            }
+
+            await db.SaveChangesAsync(CancellationToken.None);
         }
-    }
-
-    private static async Task Cleanup(System.Data.Common.DbConnection connection,
-        System.Data.Common.DbTransaction transaction, string sql, params (string Name, object Value)[] parameters)
-    {
-        await using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters) Add(command, name, value);
-        await command.ExecuteNonQueryAsync(CancellationToken.None);
-    }
-
-    private static void Add(System.Data.Common.DbCommand command, string name, object value)
-    {
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = name;
-        parameter.Value = value;
-        command.Parameters.Add(parameter);
     }
 }

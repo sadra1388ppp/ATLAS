@@ -7,8 +7,31 @@ namespace ATLAS.Infrastructure.HealthChecks;
 public sealed class MariaDbHealthCheck(
     IDbContextFactory<AtlasDbContext> contextFactory) : IHealthCheck
 {
+    private const string DatabaseName = "atlas";
+
     private static readonly string[] RequiredMigrationVersions =
         ["001", "002", "003", "004"];
+
+    private static readonly string[] RequiredTableNames =
+    [
+        "schema_migrations",
+        "users",
+        "roles",
+        "permissions",
+        "user_roles",
+        "role_permissions",
+        "branches",
+        "departments",
+        "employees",
+        "request_types",
+        "requests",
+        "request_history",
+        "work_tasks",
+        "notifications",
+        "audit_logs",
+        "outbox_messages",
+        "inbox_messages"
+    ];
 
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -23,6 +46,34 @@ public sealed class MariaDbHealthCheck(
             {
                 return HealthCheckResult.Unhealthy(
                     "MariaDB is not reachable with the configured connection.");
+            }
+
+            var requiredTables = dbContext.InformationSchemaTables
+                .AsNoTracking()
+                .Where(table =>
+                    table.TableSchema == DatabaseName &&
+                    table.TableType == "BASE TABLE" &&
+                    RequiredTableNames.Contains(table.TableName));
+
+            var requiredTableCount = await requiredTables.CountAsync(cancellationToken);
+
+            if (requiredTableCount != RequiredTableNames.Length)
+            {
+                return HealthCheckResult.Unhealthy(
+                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableNames.Length}.");
+            }
+
+            var storageReadyTableCount = await requiredTables.CountAsync(
+                table =>
+                    table.Engine == "InnoDB" &&
+                    table.TableCollation != null &&
+                    table.TableCollation.StartsWith("utf8mb4"),
+                cancellationToken);
+
+            if (storageReadyTableCount != RequiredTableNames.Length)
+            {
+                return HealthCheckResult.Unhealthy(
+                    $"Storage configuration is incomplete. Tables using InnoDB and utf8mb4: {storageReadyTableCount}/{RequiredTableNames.Length}.");
             }
 
             var recordedVersions = await dbContext.SchemaMigrations
@@ -41,27 +92,8 @@ public sealed class MariaDbHealthCheck(
                     $"ATLAS database migrations are incomplete. Missing versions: {string.Join(", ", missingVersions)}.");
             }
 
-            // Each query is translated by EF Core. Referencing every mapped table
-            // also makes a missing runtime table fail readiness without raw SQL.
-            await dbContext.Users.AnyAsync(cancellationToken);
-            await dbContext.Roles.AnyAsync(cancellationToken);
-            await dbContext.Permissions.AnyAsync(cancellationToken);
-            await dbContext.UserRoles.AnyAsync(cancellationToken);
-            await dbContext.RolePermissions.AnyAsync(cancellationToken);
-            await dbContext.Branches.AnyAsync(cancellationToken);
-            await dbContext.Departments.AnyAsync(cancellationToken);
-            await dbContext.Employees.AnyAsync(cancellationToken);
-            await dbContext.RequestTypes.AnyAsync(cancellationToken);
-            await dbContext.Requests.AnyAsync(cancellationToken);
-            await dbContext.RequestHistory.AnyAsync(cancellationToken);
-            await dbContext.WorkTasks.AnyAsync(cancellationToken);
-            await dbContext.Notifications.AnyAsync(cancellationToken);
-            await dbContext.AuditLogs.AnyAsync(cancellationToken);
-            await dbContext.OutboxMessages.AnyAsync(cancellationToken);
-            await dbContext.InboxMessages.AnyAsync(cancellationToken);
-
             return HealthCheckResult.Healthy(
-                "MariaDB is reachable, all required migrations are recorded, and all 16 application tables are accessible through EF Core.");
+                "MariaDB is reachable. All 17 required tables use InnoDB and utf8mb4, and migrations 001 through 004 are recorded.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

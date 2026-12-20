@@ -6,6 +6,7 @@ namespace ATLAS.Infrastructure.Persistence;
 public sealed class AtlasDbContext(
     DbContextOptions<AtlasDbContext> options) : DbContext(options)
 {
+    public DbSet<InformationSchemaTable> InformationSchemaTables => Set<InformationSchemaTable>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
@@ -27,6 +28,17 @@ public sealed class AtlasDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<InformationSchemaTable>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("TABLES", "information_schema");
+            entity.Property(item => item.TableSchema).HasColumnName("TABLE_SCHEMA");
+            entity.Property(item => item.TableName).HasColumnName("TABLE_NAME");
+            entity.Property(item => item.TableType).HasColumnName("TABLE_TYPE");
+            entity.Property(item => item.Engine).HasColumnName("ENGINE");
+            entity.Property(item => item.TableCollation).HasColumnName("TABLE_COLLATION");
+        });
 
         modelBuilder.Entity<Role>(entity =>
         {

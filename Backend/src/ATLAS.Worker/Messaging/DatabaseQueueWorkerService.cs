@@ -1,7 +1,6 @@
 using System.Text.Json;
 using ATLAS.Contracts.Messaging;
 using ATLAS.Infrastructure.Persistence;
-using ATLAS.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -85,7 +84,7 @@ public sealed class DatabaseQueueWorkerService(
             return [];
         }
 
-        var leaseUntilUtc = now.AddSeconds(options.Value.LeaseSeconds);
+        var leaseUntilUtc = ToMariaDbDateTime6(now.AddSeconds(options.Value.LeaseSeconds));
         var claimedMessages = new List<QueueMessage>(candidates.Count);
 
         await using var transaction =
@@ -261,6 +260,14 @@ public sealed class DatabaseQueueWorkerService(
                     .SetProperty(item => item.LockedUntilUtc, (DateTime?)null)
                     .SetProperty(item => item.LastError, error),
                 cancellationToken);
+    }
+
+    private static DateTime ToMariaDbDateTime6(DateTime value)
+    {
+        // MariaDB DATETIME(6) stores microseconds, while DateTime ticks are 100ns.
+        // Align the lease token before saving it so later equality checks match exactly.
+        var ticks = value.Ticks - value.Ticks % 10;
+        return new DateTime(ticks, DateTimeKind.Utc);
     }
 
     private static string Truncate(string value, int length) =>

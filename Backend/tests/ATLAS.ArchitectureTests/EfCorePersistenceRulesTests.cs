@@ -19,7 +19,15 @@ public sealed class EfCorePersistenceRulesTests
         "FromSqlInterpolated(",
         "ExecuteSqlRaw(",
         "ExecuteSqlInterpolated(",
-        "SqlQueryRaw("
+        "SqlQueryRaw(",
+        "ExecuteSql(",
+        "FromSql(",
+        "SqlQuery(",
+        "SELECT ",
+        "INSERT INTO ",
+        "UPDATE ",
+        "DELETE FROM ",
+        "REPLACE INTO "
     ];
 
     [Fact]

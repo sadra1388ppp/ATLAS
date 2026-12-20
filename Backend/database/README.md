@@ -4,7 +4,8 @@ ATLAS uses a Database-First workflow with MariaDB as its only database.
 
 - Numbered SQL migrations are the schema source of truth.
 - HeidiSQL is the supported local tool for inspecting and applying SQL.
-- EF Core entities and the DbContext are scaffolded from the live MariaDB schema.
+- Runtime EF Core entities and mappings are maintained in the Infrastructure project and reviewed against the live MariaDB schema.
+- The scaffold script creates a disposable reverse-engineering preview; it never overwrites the runtime DbContext.
 - EF Core migrations, `EnsureCreated()`, and automatic schema changes at API startup are not used.
 
 ## Current schema
@@ -13,16 +14,16 @@ ATLAS uses a Database-First workflow with MariaDB as its only database.
 - Migration 002 adds the transactional outbox and consumer inbox.
 - Migration 003 adds processed and dead-letter lifecycle state for the MariaDB-backed queue.
 - The schema contains 17 InnoDB tables using utf8mb4.
-- The API readiness endpoint verifies all required tables and migration records.
+- The API readiness endpoint verifies the required migration records and checks runtime tables through EF Core.
 
-The outbox stores integration events in the same transaction as the business change. The independent Worker claims and processes these rows directly from MariaDB. The inbox records processed message IDs to make handlers idempotent.
+The outbox stores integration events in the same transaction as the business change. The independent Worker claims and processes these rows through EF Core using conditional lease updates. The inbox records processed message IDs to make handlers idempotent.
 
 ## First local setup
 
 1. Make sure the MariaDB Windows service is running.
 2. In HeidiSQL, create the `atlas` database if it does not exist.
-3. Apply migrations 001, 002 and 003 once each, in order.
-4. Confirm that `schema_migrations` contains versions `001`, `002` and `003`.
+3. Apply migrations 001, 002, 003 and 004 once each, in order.
+4. Confirm that `schema_migrations` contains versions `001`, `002`, `003` and `004`.
 5. Set `ConnectionStrings__AtlasDatabase` in your PowerShell session.
 6. From the repository root, run:
 
@@ -30,7 +31,7 @@ The outbox stores integration events in the same transaction as the business cha
 .\Backend\database\scripts\ScaffoldDatabase.ps1
 ```
 
-If your local database already has migrations 001 and 002, apply only migration 003 before scaffolding. Never rerun an already-applied migration.
+Apply only migration versions that are missing from `schema_migrations`. Never rerun an already-applied migration.
 
 ## Changing the schema later
 
@@ -38,8 +39,8 @@ If your local database already has migrations 001 and 002, apply only migration 
 2. Make the migration safe for existing data and define any required backfill.
 3. Record its version in `schema_migrations` at the end of the SQL file.
 4. Apply the migration to MariaDB.
-5. Run the scaffold script again.
-6. Review the generated model and run the complete CI checks.
+5. Run the scaffold preview script and review its output against the checked-in EF Core mappings.
+6. Update the checked-in entity/mapping files when required, then build and test the backend.
 
 Never edit a migration that has already been applied to a shared database. Add a new migration instead. Do not introduce EF Core migrations as a second source of truth.
 

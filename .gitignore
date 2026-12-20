@@ -36,3 +36,6 @@ publish/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Local EF Core reverse-engineering preview; runtime mappings are maintained in source.
+/Backend/src/ATLAS.Infrastructure/Persistence/ScaffoldPreview/

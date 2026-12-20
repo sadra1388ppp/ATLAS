@@ -45,10 +45,10 @@ The first version contains these tables (work_tasks stores ordinary work items):
 1. Write a numbered SQL migration.
 2. Run it in HeidiSQL against the local MariaDB database.
 3. Confirm that the migration version appears in schema_migrations.
-4. Run the EF Core scaffold script.
-5. Review the generated classes and build/test the backend.
+4. Run the EF Core scaffold preview script to compare the live schema with the checked-in entity mappings.
+5. Update the runtime EF Core entity and mapping files when required, then build/test the backend.
 
-EF Core migrations are deliberately not used. There must be only one source of truth: the SQL schema.
+EF Core migrations are deliberately not used. There must be only one schema source of truth: the SQL migration files. Runtime queries and writes are expressed through EF Core; raw SQL query strings are not used in application code.
 
 ## Asynchronous messaging persistence
 

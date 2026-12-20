@@ -1,5 +1,5 @@
-using System.Data.Common;
 using System.Text.Json;
+using ATLAS.Infrastructure.Persistence;
 
 namespace ATLAS.Worker.Messaging;
 
@@ -9,7 +9,6 @@ public interface IIntegrationEventHandler
 
     Task HandleAsync(
         JsonElement payload,
-        DbConnection connection,
-        DbTransaction transaction,
+        AtlasDbContext dbContext,
         CancellationToken cancellationToken);
 }

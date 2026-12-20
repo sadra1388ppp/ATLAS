@@ -230,7 +230,9 @@ The Desktop project must have zero ProjectReference entries to Backend projects.
 - The database is Database-First: SQL scripts are the schema source of truth.
 - SQL migrations live in Backend/database/migrations and are applied in order.
 - A simple schema_migrations table records which scripts have been applied.
-- EF Core 10 classes are generated from MariaDB by the ScaffoldDatabase.ps1 script.
+- Runtime EF Core 10 entities and mappings are maintained in Infrastructure/Persistence and reviewed against MariaDB.
+- ScaffoldDatabase.ps1 generates a disposable reverse-engineering preview; it never overwrites the runtime model.
+- All application reads and writes use EF Core LINQ, tracked entities or EF Core bulk updates. Runtime ADO.NET commands and handwritten SQL query strings are prohibited.
 - Do not use EF Core migrations, EnsureCreated or EnsureDeleted.
 - The first version uses one organization per ATLAS installation, with branches and departments inside it.
 - Primary keys use auto-incrementing BIGINT values.
@@ -248,7 +250,7 @@ ATLAS uses Microting.EntityFrameworkCore.MySql 10.0.14 with EF Core 10. The pack
 
 ## 9. Messaging
 
-MariaDB is the durable asynchronous queue. The Worker claims outbox rows using SKIP LOCKED and leases, processes them with an idempotent inbox, retries transient failures and records exhausted events in a dead-letter state. No broker or separate queue application is required. See docs/infrastructure/MESSAGING.md.
+MariaDB is the durable asynchronous queue. The Worker claims outbox rows through EF Core conditional lease updates. Each update compares the previously observed lease value, so only one competing Worker can claim a row. The Worker processes events with an idempotent inbox, retries transient failures and records exhausted events in a dead-letter state. No broker or separate queue application is required. See docs/infrastructure/MESSAGING.md.
 
 Kafka and external message brokers are not part of the current architecture.
 

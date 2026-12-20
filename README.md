@@ -84,8 +84,9 @@ COLLATE utf8mb4_unicode_ci;
    - `Backend/database/migrations/001_initial_schema.sql`
    - `Backend/database/migrations/002_add_messaging_outbox_and_inbox.sql`
    - `Backend/database/migrations/003_upgrade_database_queue.sql`
+   - `Backend/database/migrations/004_use_utc_queue_timestamps.sql`
 
-   If 001 and 002 are already applied, apply only 003. Check `schema_migrations` before running a migration.
+   Apply only migrations that are not already recorded in `schema_migrations`. The current baseline ends at 004.
 
 5. Set the API connection string in the current PowerShell session:
 
@@ -93,7 +94,7 @@ COLLATE utf8mb4_unicode_ci;
 $env:ConnectionStrings__AtlasDatabase = "Server=127.0.0.1;Port=3306;Database=atlas;User=YOUR_LOCAL_DB_USER;Password=YOUR_LOCAL_DB_PASSWORD;"
 ```
 
-6. Generate the EF Core classes from the database:
+6. Refresh the optional EF Core reverse-engineering preview to compare the live schema with the checked-in mapping:
 
 ```powershell
 .\Backend\database\scripts\ScaffoldDatabase.ps1
@@ -112,6 +113,8 @@ dotnet run --project .\Frontend\ATLAS.Desktop\ATLAS.Desktop.csproj
 ```
 
 The desktop client calls the API at http://127.0.0.1:5078. Override the address with the ATLAS_API_BASE_URL environment variable.
+
+The runtime data model is maintained in `Backend/src/ATLAS.Infrastructure/Persistence/AtlasDbContext.cs` and `Persistence/Entities`. Application reads and writes use EF Core LINQ and change tracking; runtime ADO.NET commands and handwritten SQL query strings are not used. The scaffold script writes a comparison snapshot under `Persistence/ScaffoldPreview` and does not overwrite the runtime model.
 
 ## Database rules
 

@@ -1,7 +1,7 @@
-using System.Data.Common;
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using ATLAS.Contracts.Messaging;
+using ATLAS.Infrastructure.Persistence;
+using ATLAS.Infrastructure.Persistence.Entities;
 
 namespace ATLAS.Worker.Messaging;
 
@@ -12,10 +12,9 @@ public sealed class NotificationRequestedEventHandler : IIntegrationEventHandler
 
     public string EventType => NotificationRequestedIntegrationEvent.ContractType;
 
-    public async Task HandleAsync(
+    public Task HandleAsync(
         JsonElement payload,
-        DbConnection connection,
-        DbTransaction transaction,
+        AtlasDbContext dbContext,
         CancellationToken cancellationToken)
     {
         NotificationRequestedIntegrationEvent notification;
@@ -42,31 +41,16 @@ public sealed class NotificationRequestedEventHandler : IIntegrationEventHandler
                 "The notification event contains invalid field values.");
         }
 
-        await using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            INSERT INTO notifications
-                (user_id, title, message, notification_type, is_read, created_at_utc)
-            VALUES
-                (@userId, @title, @message, @notificationType, 0, UTC_TIMESTAMP(6));
-            """;
+        dbContext.Notifications.Add(new Notification
+        {
+            UserId = notification.UserId,
+            Title = notification.Title.Trim(),
+            Message = notification.Message,
+            NotificationType = notification.NotificationType.Trim(),
+            IsRead = false,
+            CreatedAtUtc = DateTime.UtcNow
+        });
 
-        AddParameter(command, "@userId", notification.UserId);
-        AddParameter(command, "@title", notification.Title.Trim());
-        AddParameter(command, "@message", (object?)notification.Message ?? DBNull.Value);
-        AddParameter(command, "@notificationType", notification.NotificationType.Trim());
-
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private static void AddParameter(
-        DbCommand command,
-        string name,
-        object value)
-    {
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = name;
-        parameter.Value = value;
-        command.Parameters.Add(parameter);
+        return Task.CompletedTask;
     }
 }

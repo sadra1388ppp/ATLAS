@@ -7,68 +7,31 @@ namespace ATLAS.Infrastructure.HealthChecks;
 public sealed class MariaDbHealthCheck(
     IDbContextFactory<AtlasDbContext> contextFactory) : IHealthCheck
 {
-    private const int RequiredTableCount = 17;
+    private const string DatabaseName = "atlas";
 
-    private const string SchemaValidationSql = """
-        SELECT
-            (
-                SELECT COUNT(*)
-                FROM information_schema.tables
-                WHERE table_schema = DATABASE()
-                  AND table_type = 'BASE TABLE'
-                  AND table_name IN (
-                      'schema_migrations',
-                      'users',
-                      'roles',
-                      'permissions',
-                      'user_roles',
-                      'role_permissions',
-                      'branches',
-                      'departments',
-                      'employees',
-                      'request_types',
-                      'requests',
-                      'request_history',
-                      'work_tasks',
-                      'notifications',
-                      'audit_logs',
-                      'outbox_messages',
-                      'inbox_messages'
-                  )
-            ) AS required_table_count,
-            (
-                SELECT COUNT(*)
-                FROM schema_migrations
-                WHERE version IN ('001', '002', '003', '004')
-            ) AS required_migration_count,
-            (
-                SELECT COUNT(*)
-                FROM information_schema.tables
-                WHERE table_schema = DATABASE()
-                  AND table_type = 'BASE TABLE'
-                  AND table_name IN (
-                      'schema_migrations',
-                      'users',
-                      'roles',
-                      'permissions',
-                      'user_roles',
-                      'role_permissions',
-                      'branches',
-                      'departments',
-                      'employees',
-                      'request_types',
-                      'requests',
-                      'request_history',
-                      'work_tasks',
-                      'notifications',
-                      'audit_logs',
-                      'outbox_messages',
-                      'inbox_messages'
-                  )
-                  AND engine = 'InnoDB'
-                  AND table_collation LIKE 'utf8mb4%'
-            ) AS storage_ready_table_count;
-        """;
+    private static readonly string[] RequiredMigrationVersions =
+        ["001", "002", "003", "004"];
+
+    private static readonly string[] RequiredTableNames =
+    [
+        "schema_migrations",
+        "users",
+        "roles",
+        "permissions",
+        "user_roles",
+        "role_permissions",
+        "branches",
+        "departments",
+        "employees",
+        "request_types",
+        "requests",
+        "request_history",
+        "work_tasks",
+        "notifications",
+        "audit_logs",
+        "outbox_messages",
+        "inbox_messages"
+    ];
 
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context,
@@ -79,46 +42,58 @@ public sealed class MariaDbHealthCheck(
             await using var dbContext =
                 await contextFactory.CreateDbContextAsync(cancellationToken);
 
-            await dbContext.Database.OpenConnectionAsync(cancellationToken);
-
-            await using var command =
-                dbContext.Database.GetDbConnection().CreateCommand();
-
-            command.CommandText = SchemaValidationSql;
-
-            await using var reader =
-                await command.ExecuteReaderAsync(cancellationToken);
-
-            if (!await reader.ReadAsync(cancellationToken))
+            if (!await dbContext.Database.CanConnectAsync(cancellationToken))
             {
                 return HealthCheckResult.Unhealthy(
-                    "MariaDB schema validation returned no result.");
+                    "MariaDB is not reachable with the configured connection.");
             }
 
-            var requiredTableCount = Convert.ToInt32(reader.GetValue(0));
-            var requiredMigrationCount = Convert.ToInt32(reader.GetValue(1));
-            var storageReadyTableCount = Convert.ToInt32(reader.GetValue(2));
+            var requiredTables = dbContext.InformationSchemaTables
+                .AsNoTracking()
+                .Where(table =>
+                    table.TableSchema == DatabaseName &&
+                    table.TableType == "BASE TABLE" &&
+                    RequiredTableNames.Contains(table.TableName));
 
-            if (requiredTableCount != RequiredTableCount)
+            var requiredTableCount = await requiredTables.CountAsync(cancellationToken);
+
+            if (requiredTableCount != RequiredTableNames.Length)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableCount}; recorded migrations: {requiredMigrationCount}/4; storage-ready tables: {storageReadyTableCount}/{RequiredTableCount}.");
+                    $"MariaDB schema is incomplete. Required tables: {requiredTableCount}/{RequiredTableNames.Length}.");
             }
 
-            if (requiredMigrationCount != 4)
+            var storageReadyTableCount = await requiredTables.CountAsync(
+                table =>
+                    table.Engine == "InnoDB" &&
+                    table.TableCollation != null &&
+                    table.TableCollation.StartsWith("utf8mb4"),
+                cancellationToken);
+
+            if (storageReadyTableCount != RequiredTableNames.Length)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"ATLAS database migrations are incomplete. Recorded required migrations: {requiredMigrationCount}/4.");
+                    $"Storage configuration is incomplete. Tables using InnoDB and utf8mb4: {storageReadyTableCount}/{RequiredTableNames.Length}.");
             }
 
-            if (storageReadyTableCount != RequiredTableCount)
+            var recordedVersions = await dbContext.SchemaMigrations
+                .AsNoTracking()
+                .Where(migration => RequiredMigrationVersions.Contains(migration.Version))
+                .Select(migration => migration.Version)
+                .ToListAsync(cancellationToken);
+
+            var missingVersions = RequiredMigrationVersions
+                .Except(recordedVersions, StringComparer.Ordinal)
+                .ToArray();
+
+            if (missingVersions.Length > 0)
             {
                 return HealthCheckResult.Unhealthy(
-                    $"Storage configuration is incomplete. Tables using InnoDB and utf8mb4: {storageReadyTableCount}/{RequiredTableCount}.");
+                    $"ATLAS database migrations are incomplete. Missing versions: {string.Join(", ", missingVersions)}.");
             }
 
             return HealthCheckResult.Healthy(
-                "MariaDB is reachable and the ATLAS schema, including the database-backed queue, is valid.");
+                "MariaDB is reachable. All 17 required tables use InnoDB and utf8mb4, and migrations 001 through 004 are recorded.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -127,7 +102,7 @@ public sealed class MariaDbHealthCheck(
         catch (Exception exception)
         {
             return HealthCheckResult.Unhealthy(
-                $"MariaDB connection or schema validation failed: {exception.GetBaseException().Message}");
+                $"MariaDB connection or EF Core schema validation failed: {exception.GetBaseException().Message}");
         }
     }
 }

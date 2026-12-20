@@ -1,8 +1,9 @@
-using System.Data.Common;
 using ATLAS.Contracts.Messaging;
 using ATLAS.Infrastructure.Persistence;
+using ATLAS.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using MySqlConnector;
 
 namespace ATLAS.Worker.Messaging;
 
@@ -36,22 +37,25 @@ public sealed class IntegrationEventDispatcher(
 
         await using var dbContext =
             await contextFactory.CreateDbContextAsync(cancellationToken);
-
-        await dbContext.Database.OpenConnectionAsync(cancellationToken);
-        var connection = dbContext.Database.GetDbConnection();
-
         await using var transaction =
-            await connection.BeginTransactionAsync(cancellationToken);
+            await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var inserted = await TryRegisterInboxMessageAsync(
-            connection,
-            transaction,
-            envelope.EventId,
-            cancellationToken);
-
-        if (!inserted)
+        dbContext.InboxMessages.Add(new InboxMessage
         {
-            await transaction.CommitAsync(cancellationToken);
+            ConsumerName = ConsumerName,
+            MessageId = envelope.EventId.ToString("D"),
+            ProcessedAtUtc = DateTime.UtcNow
+        });
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsDuplicateKeyViolation(exception))
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            dbContext.ChangeTracker.Clear();
+
             logger.LogDebug(
                 "Skipped duplicate integration event {EventId}.",
                 envelope.EventId);
@@ -60,10 +64,10 @@ public sealed class IntegrationEventDispatcher(
 
         await handler.HandleAsync(
             envelope.Payload,
-            connection,
-            transaction,
+            dbContext,
             cancellationToken);
 
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         logger.LogInformation(
@@ -72,36 +76,16 @@ public sealed class IntegrationEventDispatcher(
             envelope.EventType);
     }
 
-    private static async Task<bool> TryRegisterInboxMessageAsync(
-        DbConnection connection,
-        DbTransaction transaction,
-        Guid messageId,
-        CancellationToken cancellationToken)
+    private static bool IsDuplicateKeyViolation(DbUpdateException exception)
     {
-        await using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            INSERT IGNORE INTO inbox_messages
-                (consumer_name, message_id, processed_at_utc)
-            VALUES
-                (@consumerName, @messageId, UTC_TIMESTAMP(6));
-            """;
+        for (var inner = exception.InnerException; inner is not null; inner = inner.InnerException)
+        {
+            if (inner is MySqlException { Number: 1062 })
+            {
+                return true;
+            }
+        }
 
-        AddParameter(command, "@consumerName", ConsumerName);
-        AddParameter(command, "@messageId", messageId.ToString("D"));
-
-        var affectedRows = await command.ExecuteNonQueryAsync(cancellationToken);
-        return affectedRows == 1;
-    }
-
-    private static void AddParameter(
-        DbCommand command,
-        string name,
-        object value)
-    {
-        var parameter = command.CreateParameter();
-        parameter.ParameterName = name;
-        parameter.Value = value;
-        command.Parameters.Add(parameter);
+        return false;
     }
 }
